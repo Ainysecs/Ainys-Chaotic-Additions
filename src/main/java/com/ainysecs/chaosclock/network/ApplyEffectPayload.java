@@ -1,0 +1,459 @@
+package com.ainysecs.chaosclock.network;
+
+import io.netty.buffer.ByteBuf;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import com.ainysecs.chaosclock.ChaosClock;
+import com.ainysecs.chaosclock.Config;
+import com.ainysecs.chaosclock.component.ClockBattery;
+import com.ainysecs.chaosclock.item.ChaosClockItem;
+import com.ainysecs.chaosclock.registry.ModItems;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+
+public record ApplyEffectPayload(
+        ResourceLocation effectId,
+        boolean isPlayerTarget,
+        UUID targetPlayerUuid,
+        int targetEntityId,
+        int level,
+        int durationSeconds
+) implements CustomPacketPayload {
+
+    public static final ResourceKey<DamageType> CHAOS_OVERHEAT_DAMAGE = ResourceKey.create(
+            Registries.DAMAGE_TYPE,
+            ResourceLocation.fromNamespaceAndPath(ChaosClock.MODID, "chaos_overheat")
+    );
+
+    public static final CustomPacketPayload.Type<ApplyEffectPayload> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(ChaosClock.MODID, "apply_effect"));
+
+    public static final StreamCodec<ByteBuf, ApplyEffectPayload> STREAM_CODEC = StreamCodec.composite(
+            ResourceLocation.STREAM_CODEC, ApplyEffectPayload::effectId,
+            ByteBufCodecs.BOOL, ApplyEffectPayload::isPlayerTarget,
+            UUIDUtil.STREAM_CODEC, ApplyEffectPayload::targetPlayerUuid,
+            ByteBufCodecs.VAR_INT, ApplyEffectPayload::targetEntityId,
+            ByteBufCodecs.VAR_INT, ApplyEffectPayload::level,
+            ByteBufCodecs.VAR_INT, ApplyEffectPayload::durationSeconds,
+            ApplyEffectPayload::new
+    );
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    private static DamageSource createChaosOverheatSource(ServerLevel level) {
+        return level.registryAccess()
+                .registryOrThrow(Registries.DAMAGE_TYPE)
+                .getHolder(CHAOS_OVERHEAT_DAMAGE)
+                .map(DamageSource::new)
+                .orElseGet(() -> level.damageSources().magic());
+    }
+
+    public static void handleOnServer(ApplyEffectPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (!(context.player() instanceof ServerPlayer sender)) return;
+
+            if (sender.getCooldowns().isOnCooldown(ModItems.CHAOS_CLOCK.get())) return;
+
+            ItemStack clockStack = findHeldClock(sender);
+            if (clockStack.isEmpty()) return;
+
+            Optional<Holder.Reference<MobEffect>> effectOpt = BuiltInRegistries.MOB_EFFECT.getHolder(payload.effectId());
+            if (effectOpt.isEmpty()) return;
+
+            ServerLevel serverLevel = sender.serverLevel();
+            long now = serverLevel.getGameTime();
+            var server = sender.getServer();
+            if (server == null) return;
+
+            // --- 1. VALIDAÇÃO DO ALVO ---
+            LivingEntity requestedTarget = null;
+            if (payload.isPlayerTarget()) {
+                ServerPlayer targetPlayer = server.getPlayerList().getPlayer(payload.targetPlayerUuid());
+                if (targetPlayer != null && targetPlayer.isAlive() && !targetPlayer.isSpectator()) {
+                    requestedTarget = targetPlayer;
+                }
+            } else {
+                Entity ent = serverLevel.getEntity(payload.targetEntityId());
+                if (ent instanceof Mob mob && mob.isAlive() && !mob.isSpectator()) {
+                    requestedTarget = mob;
+                }
+            }
+
+            if (requestedTarget == null) {
+                sender.displayClientMessage(
+                        Component.translatable("message.chaosclock.target_invalid").withStyle(ChatFormatting.RED), true);
+                serverLevel.playSound(null, sender.blockPosition(),
+                        SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.5f, 0.8f);
+                return;
+            }
+
+            // Validação de dimensão e alcance
+            int maxRange = Config.getMaxTargetRange();
+            if (requestedTarget != sender) {
+                if (requestedTarget.level() != serverLevel
+                        || (maxRange > 0 && sender.distanceToSqr(requestedTarget) > (double) maxRange * maxRange)) {
+                    sender.displayClientMessage(
+                            Component.translatable("message.chaosclock.out_of_range", maxRange).withStyle(ChatFormatting.RED), true);
+                    serverLevel.playSound(null, sender.blockPosition(),
+                            SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.5f, 0.8f);
+                    return;
+                }
+            }
+
+            ClockBattery battery = ChaosClockItem.getBattery(clockStack);
+            int currentCharge = battery.getEffectiveCharge(now);
+            int currentHeat = battery.getEffectiveOverheat(now);
+            int currentChaos = battery.getEffectiveInstability(now);
+            boolean isOverclocked = battery.isOverclocked(now);
+
+            Holder<MobEffect> finalEffect = effectOpt.get();
+            LivingEntity finalTarget = requestedTarget;
+
+            // --- 2. SEGURANÇA DE ALIADOS ---
+            boolean isHarmful = finalEffect.value().getCategory() == MobEffectCategory.HARMFUL;
+            if (!isOverclocked && isHarmful && requestedTarget != sender) {
+                if (ChaosClockItem.isAlly(sender, requestedTarget)) {
+                    sender.displayClientMessage(
+                            Component.translatable("message.chaosclock.ally_protected", requestedTarget.getDisplayName())
+                                    .withStyle(ChatFormatting.AQUA), true);
+                    serverLevel.playSound(null, sender.blockPosition(),
+                            SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.75f, 1.2f);
+                    return;
+                }
+                if (requestedTarget instanceof ServerPlayer && !server.isPvpAllowed()) {
+                    sender.displayClientMessage(
+                            Component.translatable("message.chaosclock.pvp_disabled").withStyle(ChatFormatting.RED), true);
+                    serverLevel.playSound(null, sender.blockPosition(),
+                            SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.7f, 0.9f);
+                    return;
+                }
+            }
+
+            int safeLevel = Math.clamp(payload.level(), 1, Config.getMaxEffectLevel());
+            int safeSeconds = Math.clamp(payload.durationSeconds(), 1, Config.getMaxEffectDuration());
+            int maxBattery = Config.getMaxBattery();
+            int cost = ChaosClockItem.calculateCost(finalEffect.value(), safeLevel, safeSeconds, currentChaos);
+
+            if (cost > maxBattery) {
+                sender.displayClientMessage(
+                        Component.translatable("message.chaosclock.cost_exceeds_max", cost, maxBattery)
+                                .withStyle(ChatFormatting.RED), true);
+                return;
+            }
+
+            sender.getCooldowns().addCooldown(ModItems.CHAOS_CLOCK.get(), 10);
+            RandomSource random = serverLevel.random;
+
+            // --- 3. ESTADO OVERCLOCK ---
+            boolean chaosTriggered = false;
+            boolean bonusTriggered = false;
+            int bonusLevels = 0;
+
+            if (isOverclocked) {
+                float bonusChance = Math.min(0.45f, currentChaos / 200.0f);
+                if (random.nextFloat() < bonusChance) {
+                    bonusLevels = random.nextFloat() < 0.35f ? 2 : 1;
+                    safeLevel = Math.min(255, safeLevel + bonusLevels);
+                    bonusTriggered = true;
+                }
+
+                if (random.nextInt(100) < currentChaos) {
+                    chaosTriggered = true;
+                    int roll = random.nextInt(100);
+                    boolean scrambleEffect = roll < 45 || (currentChaos >= 60 && roll >= 80);
+                    boolean scrambleTarget = roll >= 45;
+
+                    if (scrambleEffect) {
+                        List<Holder.Reference<MobEffect>> allEffects = BuiltInRegistries.MOB_EFFECT.holders().toList();
+                        if (!allEffects.isEmpty()) {
+                            finalEffect = allEffects.get(random.nextInt(allEffects.size()));
+                            if (finalEffect.value().isInstantenous()) {
+                                safeLevel = Math.min(safeLevel, 3);
+                            }
+                        }
+                    }
+
+                    if (scrambleTarget) {
+                        finalTarget = pickChaosTarget(sender, requestedTarget, serverLevel, random);
+                    }
+                }
+            }
+
+            // --- 4. APLICA O EFEITO ---
+            int durationTicks = finalEffect.value().isInstantenous() ? 1 : safeSeconds * 20;
+            finalTarget.addEffect(new MobEffectInstance(finalEffect, durationTicks, safeLevel - 1));
+            spawnApplyParticles(serverLevel, sender, finalTarget, finalEffect.value(), chaosTriggered);
+            playApplySounds(serverLevel, sender, finalTarget, finalEffect.value(), chaosTriggered);
+
+            if (chaosTriggered) {
+                sender.displayClientMessage(
+                        Component.empty()
+                                .append(Component.literal("!!").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.OBFUSCATED))
+                                .append(Component.translatable("message.chaosclock.chaos_triggered",
+                                                finalEffect.value().getDisplayName(), safeLevel, finalTarget.getDisplayName())
+                                        .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD))
+                                .append(Component.literal("!!").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.OBFUSCATED)),
+                        true
+                );
+            } else if (bonusTriggered) {
+                sender.displayClientMessage(
+                        Component.translatable("message.chaosclock.bonus_surge",
+                                        finalEffect.value().getDisplayName(), safeLevel, bonusLevels, finalTarget.getDisplayName())
+                                .withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD),
+                        true
+                );
+            } else {
+                sender.displayClientMessage(
+                        Component.translatable("message.chaosclock.applied_clean",
+                                        finalEffect.value().getDisplayName(), safeLevel, finalTarget.getDisplayName())
+                                .withStyle(ChatFormatting.GREEN),
+                        true
+                );
+            }
+
+            if (finalTarget instanceof ServerPlayer targetPlayer && targetPlayer != sender) {
+                targetPlayer.displayClientMessage(
+                        Component.translatable("message.chaosclock.target_notified",
+                                        finalEffect.value().getDisplayName(), safeLevel)
+                                .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC),
+                        true
+                );
+            }
+
+            // --- 5. BATERIA, AVISO E EXPLOSÃO ---
+            boolean drainedPastZero = cost >= currentCharge;
+            int remainingCharge = Math.max(0, currentCharge - cost);
+            boolean inRedZone = ChaosClockItem.isInRedZone(remainingCharge);
+
+            if (drainedPastZero || remainingCharge == 0) {
+                triggerChaosExplosion(sender, serverLevel, clockStack, battery, now, random);
+                return;
+            }
+
+            long keepOverclockEnd = isOverclocked ? battery.overclockEndGameTime() : 0L;
+            int keepChaos = isOverclocked ? currentChaos : 0;
+
+            if (inRedZone) {
+                int nextHeat = currentHeat + 1;
+                int maxHeat = Config.getMaxOverheatUses();
+
+                boolean randomBoom = (nextHeat == maxHeat - 1) && random.nextFloat() < 0.35f;
+                if (nextHeat >= maxHeat || randomBoom) {
+                    triggerChaosExplosion(sender, serverLevel, clockStack, battery, now, random);
+                    return;
+                }
+
+                float burnDamage = 3.0f * nextHeat;
+                sender.hurt(createChaosOverheatSource(serverLevel), burnDamage);
+                sender.igniteForSeconds(2.0f * nextHeat);
+
+                serverLevel.sendParticles(ParticleTypes.FLAME,
+                        sender.getX(), sender.getY() + 1.0, sender.getZ(),
+                        14 * nextHeat, 0.35, 0.4, 0.35, 0.06);
+                serverLevel.sendParticles(ParticleTypes.LARGE_SMOKE,
+                        sender.getX(), sender.getY() + 1.0, sender.getZ(),
+                        8 * nextHeat, 0.3, 0.3, 0.3, 0.03);
+                serverLevel.playSound(null, sender.blockPosition(),
+                        SoundEvents.GENERIC_EXTINGUISH_FIRE, SoundSource.PLAYERS, 0.9f, 0.9f);
+                serverLevel.playSound(null, sender.blockPosition(),
+                        SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.65f, 1.2f);
+
+                sender.displayClientMessage(
+                        Component.translatable("message.chaosclock.overheating", nextHeat, maxHeat)
+                                .withStyle(ChatFormatting.RED, ChatFormatting.BOLD),
+                        true
+                );
+
+                ChaosClockItem.setBattery(clockStack,
+                        new ClockBattery(remainingCharge, now, keepOverclockEnd, nextHeat, keepChaos));
+            } else {
+                ChaosClockItem.setBattery(clockStack,
+                        new ClockBattery(remainingCharge, now, keepOverclockEnd, 0, keepChaos));
+            }
+        });
+    }
+
+    private static void playApplySounds(
+            ServerLevel level,
+            ServerPlayer caster,
+            LivingEntity target,
+            MobEffect effect,
+            boolean chaos
+    ) {
+        if (chaos) {
+            level.playSound(null, caster.blockPosition(),
+                    SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.85f, 0.7f);
+            level.playSound(null, caster.blockPosition(),
+                    SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 0.7f, 0.8f);
+        } else if (effect.getCategory() == MobEffectCategory.HARMFUL) {
+            level.playSound(null, caster.blockPosition(),
+                    SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 0.8f, 1.15f);
+            level.playSound(null, caster.blockPosition(),
+                    SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.75f, 0.85f);
+        } else {
+            level.playSound(null, caster.blockPosition(),
+                    SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.8f, 1.35f);
+            level.playSound(null, caster.blockPosition(),
+                    SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.8f, 1.2f);
+        }
+
+        if (target != caster) {
+            level.playSound(null, target.blockPosition(),
+                    effect.getCategory() == MobEffectCategory.HARMFUL
+                            ? SoundEvents.ILLUSIONER_CAST_SPELL
+                            : SoundEvents.AMETHYST_BLOCK_CHIME,
+                    SoundSource.PLAYERS, 0.85f, 1.1f);
+        }
+    }
+
+    private static void triggerChaosExplosion(
+            ServerPlayer sender,
+            ServerLevel level,
+            ItemStack clockStack,
+            ClockBattery oldBattery,
+            long now,
+            RandomSource random
+    ) {
+        // 1. Dano verdadeiro (Ola novamente, Amphoreus!)
+        sender.hurt(createChaosOverheatSource(level), 6.0f);
+
+        float radius = Config.getExplosionRadius();
+        Level.ExplosionInteraction interaction = Config.doesExplosionBreakBlocks()
+                ? Level.ExplosionInteraction.TNT
+                : Level.ExplosionInteraction.NONE;
+
+        level.explode(null, sender.getX(), sender.getY() + 0.5, sender.getZ(), radius, true, interaction);
+
+        sender.igniteForSeconds(5.0f);
+        BlockPos origin = sender.blockPosition();
+        for (int i = 0; i < 6; i++) {
+            BlockPos pos = origin.offset(random.nextInt(5) - 2, random.nextInt(3) - 1, random.nextInt(5) - 2);
+            if (level.isEmptyBlock(pos) && level.getBlockState(pos.below()).isSolidRender(level, pos.below())) {
+                level.setBlockAndUpdate(pos, Blocks.FIRE.defaultBlockState());
+            }
+        }
+
+        // 2. Partículas e sons
+        level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
+                sender.getX(), sender.getY() + 1.0, sender.getZ(), 35, 0.8, 0.6, 0.8, 0.12);
+        level.sendParticles(ParticleTypes.PORTAL,
+                sender.getX(), sender.getY() + 1.0, sender.getZ(), 50, 0.8, 0.8, 0.8, 0.5);
+        level.playSound(null, origin, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 0.6f, 1.3f);
+        level.playSound(null, origin, SoundEvents.GENERIC_EXTINGUISH_FIRE, SoundSource.PLAYERS, 1.0f, 0.6f);
+
+        // 3. Debuff aleatório
+        List<Holder.Reference<MobEffect>> harmfulEffects = BuiltInRegistries.MOB_EFFECT.holders()
+                .filter(h -> h.value().getCategory() == MobEffectCategory.HARMFUL)
+                .toList();
+
+        Component debuffName = Component.literal("Chaos");
+        if (!harmfulEffects.isEmpty()) {
+            Holder.Reference<MobEffect> badEffect = harmfulEffects.get(random.nextInt(harmfulEffects.size()));
+            debuffName = badEffect.value().getDisplayName();
+            if (badEffect.value().isInstantenous()) {
+                sender.addEffect(new MobEffectInstance(badEffect, 1, 1));
+            } else {
+                int seconds = 25 + random.nextInt(21);
+                int amp = 2 + random.nextInt(2);
+                sender.addEffect(new MobEffectInstance(badEffect, seconds * 20, amp));
+            }
+        }
+
+        // 4. Overclock
+        int currentChaos = oldBattery.getEffectiveInstability(now);
+        int nextChaos = Math.min(95, currentChaos + Config.getInstabilityPerExplosion());
+        int overclockSec = Config.getOverclockDurationSeconds();
+        long overclockEnd = now + (overclockSec * 20L);
+
+        ChaosClockItem.setBattery(clockStack, new ClockBattery(0, now, overclockEnd, 0, nextChaos));
+
+        sender.displayClientMessage(
+                Component.translatable("message.chaosclock.collapse",
+                                debuffName, nextChaos, ChaosClockItem.formatTime(overclockSec))
+                        .withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD),
+                true
+        );
+    }
+
+    private static LivingEntity pickChaosTarget(
+            ServerPlayer sender,
+            LivingEntity requestedTarget,
+            ServerLevel level,
+            RandomSource random
+    ) {
+        double radius = Config.getMaxTargetRange() > 0 ? Math.min(48.0, Config.getMaxTargetRange()) : 48.0;
+        List<LivingEntity> candidates = level.getEntitiesOfClass(
+                LivingEntity.class,
+                sender.getBoundingBox().inflate(radius),
+                e -> (e instanceof Player || e instanceof Mob)
+                        && e != requestedTarget
+                        && e.isAlive()
+                        && !e.isSpectator()
+        );
+        if (!candidates.isEmpty()) {
+            return candidates.get(random.nextInt(candidates.size()));
+        }
+        return sender;
+    }
+
+    private static void spawnApplyParticles(
+            ServerLevel level,
+            ServerPlayer caster,
+            LivingEntity target,
+            MobEffect effect,
+            boolean chaos
+    ) {
+        level.sendParticles(chaos ? ParticleTypes.WITCH : ParticleTypes.PORTAL,
+                caster.getX(), caster.getY() + 1.0, caster.getZ(),
+                18, 0.35, 0.4, 0.35, 0.15);
+
+        if (target.level() instanceof ServerLevel targetLevel) {
+            var particle = chaos ? ParticleTypes.WITCH
+                    : (effect.isBeneficial() ? ParticleTypes.HAPPY_VILLAGER : ParticleTypes.CRIMSON_SPORE);
+            targetLevel.sendParticles(particle,
+                    target.getX(), target.getY() + 1.0, target.getZ(),
+                    22, 0.45, 0.55, 0.45, 0.08);
+        }
+    }
+
+    private static ItemStack findHeldClock(ServerPlayer player) {
+        if (player.getMainHandItem().is(ModItems.CHAOS_CLOCK.get())) return player.getMainHandItem();
+        if (player.getOffhandItem().is(ModItems.CHAOS_CLOCK.get())) return player.getOffhandItem();
+        return ItemStack.EMPTY;
+    }
+}
