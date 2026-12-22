@@ -1,19 +1,35 @@
-# Chaotic Additions
+# About the Mod
 
-**Chaotic Additions** is a NeoForge **1.21.1** mod focused on chaotic utilities and experiments.
+**Chaotic Additions** is a NeoForge mod focused on unconventional gear, creative mechanics, and risk-reward gameplay.
 
+> [!NOTE]
 > **Status: Early Alpha**  
 > This project is still in active development. More items, mechanics, and improvements are planned for future updates.
 
-## Download
-Available exclusively on Modrinth for now:
+## Downloads
 
-[Download on Modrinth](https://modrinth.com/mod/---)
+You can download the latest `.jar` from **GitHub Releases**:
 
-## Notes
-- For **v1.0**, the internal mod ID is `chaosclock`. A future **v2.0** update may migrate it to `chaoticadditions` (check the release notes before updating existing worlds).
+<p align="left">
+  <a href="https://github.com/Ainysecs/Chaotic-Additions/releases">
+    <img src="./.github/assets/github.svg" alt="Releases on GitHub" />
+  </a>
+</p>
 
 ## Installation
-1. Install **NeoForge 1.21.1**.
-2. Download the latest `.jar` from Modrinth or the **Releases** page.
-3. Place it inside your `.minecraft/mods` folder.
+1. Install NeoForge for your target Minecraft version.
+2. Download the `.jar` from the sources above.
+3. Put it in your instance's `mods` folder (or server `mods` folder) and launch with the NeoForge profile.
+
+## Issues & Contributions
+Found a bug or have an idea for a chaotic mechanic? Open an [Issue][link-gitissue] or submit a [Pull Request][link-gitprs]!! :3
+
+## License
+
+See [LICENSE](./LICENSE) for details.
+
+<!--
+===== G U T H I B   (lol) =====
+-->
+[link-gitissue]: https://github.com/Ainysecs/Chaotic-Additions/issues
+[link-gitprs]: https://github.com/Ainysecs/Chaotic-Additions/pulls
