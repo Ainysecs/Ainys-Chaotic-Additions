@@ -81,7 +81,7 @@ body:
     id: extra_info
     attributes:
       label: "Other Mods / Additional Context (Optional)"
-      description: "Does this still happen with only Chaotic Additions installed? Mention any suspected mod conflicts or workarounds you found."
+      description: "Does this still happen with only ACA installed? Mention any suspected mod conflicts or workarounds you found."
       placeholder: "e.g., Happens only when Sodium is installed, or disabling config X avoids the crash."
     validations:
       required: false
