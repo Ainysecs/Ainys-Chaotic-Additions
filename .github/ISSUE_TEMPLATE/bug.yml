@@ -1,0 +1,87 @@
+name: "🐛 Bug Report"
+description: "Report a crash, broken mechanic, item issue, or unexpected behavior."
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please fill out the details below so we can investigate and reproduce the issue. Attach logs, screenshots, or videos if available.
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: "Where did the bug occur?"
+      options:
+        - "🖥️ Singleplayer"
+        - "👥 Multiplayer (Client / LAN)"
+        - "🌐 Multiplayer (Dedicated Server)"
+        - "🔗 Both / Not sure"
+    validations:
+      required: true
+
+  - type: input
+    id: mod_version
+    attributes:
+      label: "Mod Version"
+      description: "Check your Mods menu, release tag, or `.jar` filename."
+      placeholder: "e.g., v1.0-mc1.21.1 or chaosclock-1.0.jar"
+    validations:
+      required: true
+
+  - type: input
+    id: modloader_version
+    attributes:
+      label: "Modloader Version (Optional)"
+      description: "If not already in your log, check your launcher profile."
+      placeholder: "e.g., NeoForge 21.1.72"
+    validations:
+      required: false
+
+  - type: textarea
+    id: description
+    attributes:
+      label: "What happened?"
+      description: "Describe the unexpected behavior or crash clearly."
+      placeholder: "Explain what went wrong here."
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: "Steps to Reproduce"
+      description: "How can we trigger this bug?"
+      placeholder: |
+        1. Equip/use item X
+        2. Trigger mechanic Y
+        3. Observe the issue...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: "Expected Behavior"
+      description: "What should have happened instead?"
+      placeholder: "e.g., The effect should wear off after 5 seconds instead of staying permanent."
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: "Crash Report, Logs, or Media"
+      description: "Drag and drop screenshots/videos into the box above, or share your `latest.log` / crash report. For long logs, please upload them to a paste service like [mclo.gs](https://mclo.gs/) and paste the link above."
+      placeholder: "Paste the mclo.gs link or drop screenshots/videos here..."
+    validations:
+      required: false
+
+  - type: textarea
+    id: extra_info
+    attributes:
+      label: "Other Mods / Additional Context (Optional)"
+      description: "Does this still happen with only Chaotic Additions installed? Mention any suspected mod conflicts or workarounds you found."
+      placeholder: "e.g., Happens only when Sodium is installed, or disabling config X avoids the crash."
+    validations:
+      required: false

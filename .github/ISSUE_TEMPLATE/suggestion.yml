@@ -1,0 +1,59 @@
+name: "💡 Feature Request"
+description: "Suggest new gear, chaotic mechanics, balance tweaks, or improvements."
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Your idea is very welcome! Before submitting, please take a quick look at [existing issues](https://github.com/Ainysecs/Chaotic-Additions/issues) to make sure nothing similar has already been suggested.
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: "Which primary area of the mod does this affect?"
+      options:
+        - "⚔️ New Item"
+        - "⚙️ Mechanic / Gameplay"
+        - "⚖️ Balance / Risk-Reward"
+        - "🎨 Visuals / Audio / Translations"
+        - "🧩 Compatibility / Config"
+        - "📌 Other / General"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: "Idea Description"
+      description: "What would you like to see added or changed?"
+      placeholder: "e.g., A cursed blade that deals more damage the lower your health is."
+    validations:
+      required: true
+
+  - type: textarea
+    id: motivation
+    attributes:
+      label: "Gameplay Impact / Motivation"
+      description: "Why would this be fun or useful? How does it fit Chaotic Additions?"
+      placeholder: "e.g., Encourages aggressive risk-reward combat instead of playing it safe."
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: "Balance / Implementation Ideas (Optional)"
+      description: "Any thoughts on crafting, trade-offs, downsides, or how it could work?"
+      placeholder: "e.g., High damage and knockback, but leaves the user exposed or consumes rare Nether materials."
+    validations:
+      required: false
+
+  - type: textarea
+    id: references
+    attributes:
+      label: "References / Inspiration (Optional)"
+      description: "Share links to videos or clips (with timestamps if helpful), similar mechanics from other games, or drag and drop sketches/GIFs into the box above."
+      placeholder: "e.g., https://youtube.com/... (like the move at 1:15), or a similar mechanic from another game."
+    validations:
+      required: false
