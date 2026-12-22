@@ -1,0 +1,6 @@
+{
+  "message_id": "chaos_overheat",
+  "scaling": "never",
+  "exhaustion": 0.1,
+  "effects": "burning"
+}

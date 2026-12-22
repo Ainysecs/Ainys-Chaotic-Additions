@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " R ",
+    "GNG",
+    "DSD"
+  ],
+  "key": {
+    "R": { "item": "minecraft:lightning_rod" },
+    "G": { "item": "minecraft:glass_pane" },
+    "N": { "item": "minecraft:nether_star" },
+    "D": { "item": "minecraft:polished_deepslate" },
+    "S": { "item": "minecraft:soul_sand" }
+  },
+  "result": {
+    "id": "chaosclock:clock",
+    "count": 1
+  }
+}
