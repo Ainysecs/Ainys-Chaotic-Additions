@@ -1,13 +1,11 @@
 # About the Mod
-
-**Ainy's Chaotic Additions** (ACA) is a NeoForge mod focused on unconventional gear, creative mechanics, and risk-reward gameplay.
+**Ainy's Chaotic Additions (ACA)** is a mod focused on unconventional gear, creative mechanics, and risk-reward gameplay.
 
 > [!NOTE]
 > **Status: Early Alpha**  
 > This project is still in active development. More items, mechanics, and improvements are planned for future updates.
 
 ## Downloads
-
 You can download the latest `.jar` from **GitHub Releases**:
 
 <p align="left">
@@ -25,7 +23,6 @@ You can download the latest `.jar` from **GitHub Releases**:
 Found a bug or have an idea for a chaotic mechanic? Open an [Issue][link-gitissue] or submit a [Pull Request][link-gitprs]!! :3
 
 ## License
-
 See [LICENSE](./LICENSE) for details.
 
 <!--
