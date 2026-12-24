@@ -6,9 +6,12 @@
 > This project is still in active development. More items, mechanics, and improvements are planned for future updates.
 
 ## Downloads
-You can download the latest `.jar` from **GitHub Releases**:
+You can download the latest `.jar` from **CurseForge** and **GitHub Releases**:
 
 <p align="left">
+  <a href="https://www.curseforge.com/minecraft/mc-mods/ainys-chaotic-additions/">
+    <img src="./.github/assets/curseforge.svg" alt="Download on CurseForge" />
+  </a>
   <a href="https://github.com/Ainysecs/Ainys-Chaotic-Additions/releases">
     <img src="./.github/assets/github.svg" alt="Releases on GitHub" />
   </a>
