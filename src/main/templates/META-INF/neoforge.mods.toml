@@ -33,3 +33,10 @@ Tools for generating chaos—unpredictable, high-stakes gear.
     versionRange = "${curios_version_range}"
     ordering = "NONE"
     side = "BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="jei"
+    type="optional"
+    versionRange="${jei_version_range}"
+    ordering="NONE"
+    side="CLIENT"
