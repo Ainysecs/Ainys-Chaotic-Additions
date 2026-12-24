@@ -6,15 +6,10 @@
 > This project is still in active development. More items, mechanics, and improvements are planned for future updates.
 
 ## Downloads
-You can download the latest `.jar` from **CurseForge** and **GitHub Releases**:
+You can download the latest `.jar` from **Modrinth**, **CurseForge** and **GitHub Releases**:
 
 <p align="left">
-  <a href="https://www.curseforge.com/minecraft/mc-mods/ainys-chaotic-additions/">
-    <img src="./.github/assets/curseforge.svg" alt="Download on CurseForge" />
-  </a>
-  <a href="https://github.com/Ainysecs/Ainys-Chaotic-Additions/releases">
-    <img src="./.github/assets/github.svg" alt="Releases on GitHub" />
-  </a>
+  <a href="https://modrinth.com/mod/ainys-chaotic-additions"><img src="./.github/assets/modrinth.svg" alt="Download on Modrinth" /></a><a href="https://www.curseforge.com/minecraft/mc-mods/ainys-chaotic-additions/"><img src="./.github/assets/curseforge.svg" alt="Download on CurseForge" /></a><a href="https://github.com/Ainysecs/Ainys-Chaotic-Additions/releases"><img src="./.github/assets/github.svg" alt="Releases on GitHub" /></a>
 </p>
 
 ## Installation
