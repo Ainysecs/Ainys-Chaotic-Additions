@@ -3,4 +3,6 @@ contact_links:
   - name: "📦 Releases & Downloads"
     url: https://github.com/Ainysecs/Ainys-Chaotic-Additions/releases
     about: Download the latest .jar release here.
-    
+  - name: "⚖️ Contact Maintainer (Copyright & Credits)"
+    url: https://x.com/ainysecs
+    about: For copyright claims, attribution requests, or licensing questions regarding the mod, contact the main contributor directly.

@@ -10,7 +10,7 @@ logoFile="ainychaotic_logo.png"
 logoBlur=false
 authors="Ainysecs"
 description='''
-Tools for generating chaos—unpredictable, high-stakes gear.
+Useful tools, chaotic side effects.
 '''
 
 [[dependencies.${mod_id}]]
