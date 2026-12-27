@@ -27,6 +27,18 @@ public final class ModKeyMappings {
             "key.categories.ainychaotic"
     ));
 
+    public static boolean isCloseScreenKey(int keyCode, int scanCode) {
+        InputConstants.Key key = InputConstants.getKey(keyCode, scanCode);
+        Minecraft mc = Minecraft.getInstance();
+
+        if (mc.options.keyInventory.isActiveAndMatches(key)) {
+            return true;
+        }
+        KeyMapping openClock = OPEN_CLOCK.get();
+        return !openClock.isUnbound()
+                && openClock.getKey().equals(key)
+                && openClock.getKeyModifier().isActive(KeyConflictContext.GUI);
+    }
     @EventBusSubscriber(modid = AinyChaotic.MODID, value = Dist.CLIENT)
     public static final class ModBusEvents {
         @SubscribeEvent

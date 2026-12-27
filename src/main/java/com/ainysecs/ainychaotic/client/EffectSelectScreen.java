@@ -132,6 +132,33 @@ public class EffectSelectScreen extends Screen {
         return false;
     }
 
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (super.keyPressed(keyCode, scanCode, modifiers)) {
+            return true;
+        }
+
+        if (this.searchBox != null && this.searchBox.canConsumeInput()) {
+            return false;
+        }
+
+        if (ModKeyMappings.isCloseScreenKey(keyCode, scanCode)) {
+            this.onClose();
+            return true;
+        }
+
+        return false;
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        boolean handled = super.mouseClicked(mouseX, mouseY, button);
+        if (!handled && this.searchBox != null && !this.searchBox.isMouseOver(mouseX, mouseY)) {
+            this.setFocused(null);
+        }
+        return handled;
+    }
+
     private class EffectList extends ObjectSelectionList<EffectList.EffectEntry> {
 
         public EffectList(Minecraft minecraft, int width, int height, int y, int itemHeight) {

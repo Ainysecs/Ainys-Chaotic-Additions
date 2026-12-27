@@ -24,7 +24,6 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.entity.PartEntity;
 
 public class TargetSelectScreen extends Screen {
-
     @FunctionalInterface
     public interface TargetCallback {
         void onSelect(boolean isPlayer, UUID playerUuid, int entityId, String displayName);
@@ -41,6 +40,7 @@ public class TargetSelectScreen extends Screen {
     private Button playersBtn;
     private Button entitiesBtn;
     private TargetList targetList;
+
     public TargetSelectScreen(Screen parent, TargetCallback onSelect) {
         super(Component.translatable("gui.ainychaotic.select_target"));
         this.parent = parent;
@@ -155,6 +155,33 @@ public class TargetSelectScreen extends Screen {
     @Override
     public boolean isPauseScreen() {
         return false;
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (super.keyPressed(keyCode, scanCode, modifiers)) {
+            return true;
+        }
+
+        if (this.searchBox != null && this.searchBox.canConsumeInput()) {
+            return false;
+        }
+
+        if (ModKeyMappings.isCloseScreenKey(keyCode, scanCode)) {
+            this.onClose();
+            return true;
+        }
+
+        return false;
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        boolean handled = super.mouseClicked(mouseX, mouseY, button);
+        if (!handled && this.searchBox != null && !this.searchBox.isMouseOver(mouseX, mouseY)) {
+            this.setFocused(null);
+        }
+        return handled;
     }
 
     private class TargetList extends ObjectSelectionList<TargetList.BaseTargetEntry> {

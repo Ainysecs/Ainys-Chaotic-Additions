@@ -31,6 +31,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
 
 public class ChaosClockScreen extends Screen {
     private static final int PANEL_WIDTH = 248;
@@ -522,6 +523,27 @@ public class ChaosClockScreen extends Screen {
     public boolean isPauseScreen() {
         return false;
     }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (super.keyPressed(keyCode, scanCode, modifiers)) {
+            return true;
+        }
+        if (ModKeyMappings.isCloseScreenKey(keyCode, scanCode)) {
+            boolean typingInBox = (levelBox != null && levelBox.canConsumeInput())
+                    || (durationBox != null && durationBox.canConsumeInput());
+            boolean isDigitKey = (keyCode >= GLFW.GLFW_KEY_0 && keyCode <= GLFW.GLFW_KEY_9)
+                    || (keyCode >= GLFW.GLFW_KEY_KP_0 && keyCode <= GLFW.GLFW_KEY_KP_9);
+
+            if (!typingInBox || !isDigitKey) {
+                this.onClose();
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static class SlotButton extends AbstractButton {
         private final Runnable onPressAction;
         private final BiConsumer<GuiGraphics, SlotButton> iconRenderer;
