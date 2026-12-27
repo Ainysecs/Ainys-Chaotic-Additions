@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiConsumer;
+import java.util.function.IntConsumer;
+import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -52,8 +54,10 @@ public class ChaosClockScreen extends Screen {
     private String durationText;
     private EditBox levelBox;
     private EditBox durationBox;
-    private Button decDurationBtn;
-    private Button incDurationBtn;
+    private StepButton decLevelBtn;
+    private StepButton incLevelBtn;
+    private StepButton decDurationBtn;
+    private StepButton incDurationBtn;
     private Button applyButton;
     private int leftPos;
     private int topPos;
@@ -157,8 +161,8 @@ public class ChaosClockScreen extends Screen {
                 }
         ));
 
-        this.addRenderableWidget(Button.builder(Component.literal("-"), b -> adjustLevel(-1))
-                .bounds(leftPos + 74, topPos + 98, 16, 16).build());
+        this.decLevelBtn = new StepButton(leftPos + 74, topPos + 98, 16, 16, Component.literal("-"), -1, -10, this::adjustLevel);
+        this.addRenderableWidget(this.decLevelBtn);
         this.levelBox = new EditBox(this.font, leftPos + 92, topPos + 98, 46, 16, Component.translatable("gui.ainychaotic.level"));
         this.levelBox.setFilter(s -> s.matches("\\d*"));
         this.levelBox.setMaxLength(3);
@@ -168,10 +172,10 @@ public class ChaosClockScreen extends Screen {
             savedLevelText = val;
         });
         this.addRenderableWidget(this.levelBox);
-        this.addRenderableWidget(Button.builder(Component.literal("+"), b -> adjustLevel(1))
-                .bounds(leftPos + 140, topPos + 98, 16, 16).build());
-        this.decDurationBtn = Button.builder(Component.literal("-"), b -> adjustDuration(-10))
-                .bounds(leftPos + 74, topPos + 120, 16, 16).build();
+        this.incLevelBtn = new StepButton(leftPos + 140, topPos + 98, 16, 16, Component.literal("+"), 1, 10, this::adjustLevel);
+        this.addRenderableWidget(this.incLevelBtn);
+
+        this.decDurationBtn = new StepButton(leftPos + 74, topPos + 120, 16, 16, Component.literal("-"), -1, -10, this::adjustDuration);
         this.addRenderableWidget(this.decDurationBtn);
         this.durationBox = new EditBox(this.font, leftPos + 92, topPos + 120, 46, 16, Component.translatable("gui.ainychaotic.duration"));
         this.durationBox.setFilter(s -> s.matches("\\d*"));
@@ -182,9 +186,9 @@ public class ChaosClockScreen extends Screen {
             savedDurationText = val;
         });
         this.addRenderableWidget(this.durationBox);
-        this.incDurationBtn = Button.builder(Component.literal("+"), b -> adjustDuration(10))
-                .bounds(leftPos + 140, topPos + 120, 16, 16).build();
+        this.incDurationBtn = new StepButton(leftPos + 140, topPos + 120, 16, 16, Component.literal("+"), 1, 10, this::adjustDuration);
         this.addRenderableWidget(this.incDurationBtn);
+
         this.applyButton = Button.builder(Component.translatable("gui.ainychaotic.apply"), btn -> applyEffect())
                 .bounds(leftPos + 20, topPos + 152, 136, 22)
                 .build();
@@ -233,7 +237,30 @@ public class ChaosClockScreen extends Screen {
             this.onClose();
             return;
         }
+        if (decLevelBtn != null) decLevelBtn.tickHold();
+        if (incLevelBtn != null) incLevelBtn.tickHold();
+        if (decDurationBtn != null) decDurationBtn.tickHold();
+        if (incDurationBtn != null) incDurationBtn.tickHold();
         updateWidgetsState();
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        stopStepButtons();
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public void removed() {
+        stopStepButtons();
+        super.removed();
+    }
+
+    private void stopStepButtons() {
+        if (decLevelBtn != null) decLevelBtn.stopHolding();
+        if (incLevelBtn != null) incLevelBtn.stopHolding();
+        if (decDurationBtn != null) decDurationBtn.stopHolding();
+        if (incDurationBtn != null) incDurationBtn.stopHolding();
     }
 
     private long now() {
@@ -529,6 +556,7 @@ public class ChaosClockScreen extends Screen {
         if (super.keyPressed(keyCode, scanCode, modifiers)) {
             return true;
         }
+
         if (ModKeyMappings.isCloseScreenKey(keyCode, scanCode)) {
             boolean typingInBox = (levelBox != null && levelBox.canConsumeInput())
                     || (durationBox != null && durationBox.canConsumeInput());
@@ -542,6 +570,81 @@ public class ChaosClockScreen extends Screen {
         }
 
         return false;
+    }
+
+    private static class StepButton extends Button {
+        private static final int HOLD_DELAY_TICKS = 7;
+        private static final int HOLD_REPEAT_TICKS = 2;
+
+        private final int leftStep;
+        private final int rightStep;
+        private final IntConsumer onStep;
+        private int heldButton = -1;
+        private int holdTicks = 0;
+
+        public StepButton(int x, int y, int w, int h, Component label, int leftStep, int rightStep, IntConsumer onStep) {
+            super(x, y, w, h, label, b -> onStep.accept(leftStep), Supplier::get);
+            this.leftStep = leftStep;
+            this.rightStep = rightStep;
+            this.onStep = onStep;
+        }
+
+        @Override
+        public boolean mouseClicked(double mouseX, double mouseY, int button) {
+            if (!this.active || !this.visible) {
+                return false;
+            }
+            if ((button == GLFW.GLFW_MOUSE_BUTTON_LEFT || button == GLFW.GLFW_MOUSE_BUTTON_RIGHT)
+                    && this.isMouseOver(mouseX, mouseY)) {
+                this.playDownSound(Minecraft.getInstance().getSoundManager());
+                applyStep(button);
+                this.heldButton = button;
+                this.holdTicks = 0;
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        public boolean mouseReleased(double mouseX, double mouseY, int button) {
+            if (this.heldButton == button) {
+                stopHolding();
+                return true;
+            }
+            return false;
+        }
+
+        public void stopHolding() {
+            this.heldButton = -1;
+            this.holdTicks = 0;
+        }
+
+        public void tickHold() {
+            if (this.heldButton == -1) {
+                return;
+            }
+            if (!this.active || !this.visible) {
+                stopHolding();
+                return;
+            }
+            long window = Minecraft.getInstance().getWindow().getWindow();
+            if (GLFW.glfwGetMouseButton(window, this.heldButton) != GLFW.GLFW_PRESS) {
+                stopHolding();
+                return;
+            }
+            if (!this.isHovered()) {
+                return;
+            }
+            this.holdTicks++;
+            if (this.holdTicks >= HOLD_DELAY_TICKS
+                    && (this.holdTicks - HOLD_DELAY_TICKS) % HOLD_REPEAT_TICKS == 0) {
+                applyStep(this.heldButton);
+            }
+        }
+
+        private void applyStep(int button) {
+            this.onStep.accept(button == GLFW.GLFW_MOUSE_BUTTON_RIGHT ? this.rightStep : this.leftStep);
+        }
     }
 
     private static class SlotButton extends AbstractButton {
