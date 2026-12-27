@@ -4,13 +4,12 @@ import io.netty.buffer.ByteBuf;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-
 import com.ainysecs.ainychaotic.AinyChaotic;
 import com.ainysecs.ainychaotic.Config;
+import com.ainysecs.ainychaotic.compat.CuriosCompat;
 import com.ainysecs.ainychaotic.component.ClockBattery;
 import com.ainysecs.ainychaotic.item.ChaosClockItem;
 import com.ainysecs.ainychaotic.registry.ModItems;
-
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -51,15 +50,12 @@ public record ApplyEffectPayload(
         int level,
         int durationSeconds
 ) implements CustomPacketPayload {
-
     public static final ResourceKey<DamageType> CHAOS_OVERHEAT_DAMAGE = ResourceKey.create(
             Registries.DAMAGE_TYPE,
             ResourceLocation.fromNamespaceAndPath(AinyChaotic.MODID, "chaos_overheat")
     );
-
     public static final CustomPacketPayload.Type<ApplyEffectPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(AinyChaotic.MODID, "apply_effect"));
-
     public static final StreamCodec<ByteBuf, ApplyEffectPayload> STREAM_CODEC = StreamCodec.composite(
             ResourceLocation.STREAM_CODEC, ApplyEffectPayload::effectId,
             ByteBufCodecs.BOOL, ApplyEffectPayload::isPlayerTarget,
@@ -82,15 +78,15 @@ public record ApplyEffectPayload(
                 .map(DamageSource::new)
                 .orElseGet(() -> level.damageSources().magic());
     }
-
     public static void handleOnServer(ApplyEffectPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer sender)) return;
 
-            if (sender.getCooldowns().isOnCooldown(ModItems.CHAOS_CLOCK.get())) return;
-
-            ItemStack clockStack = findHeldClock(sender);
+            ItemStack clockStack = findUsableClock(sender);
             if (clockStack.isEmpty()) return;
+
+            boolean isCreative = ChaosClockItem.isCreativeClock(clockStack);
+            if (!isCreative && sender.getCooldowns().isOnCooldown(clockStack.getItem())) return;
 
             Optional<Holder.Reference<MobEffect>> effectOpt = BuiltInRegistries.MOB_EFFECT.getHolder(payload.effectId());
             if (effectOpt.isEmpty()) return;
@@ -135,11 +131,11 @@ public record ApplyEffectPayload(
                 }
             }
 
-            ClockBattery battery = ChaosClockItem.getBattery(clockStack);
+            ClockBattery battery = isCreative ? ClockBattery.full() : ChaosClockItem.getBattery(clockStack);
             int currentCharge = battery.getEffectiveCharge(now);
-            int currentHeat = battery.getEffectiveOverheat(now);
-            int currentChaos = battery.getEffectiveInstability(now);
-            boolean isOverclocked = battery.isOverclocked(now);
+            int currentHeat = isCreative ? 0 : battery.getEffectiveOverheat(now);
+            int currentChaos = isCreative ? 0 : battery.getEffectiveInstability(now);
+            boolean isOverclocked = !isCreative && battery.isOverclocked(now);
 
             Holder<MobEffect> finalEffect = effectOpt.get();
             LivingEntity finalTarget = requestedTarget;
@@ -166,17 +162,22 @@ public record ApplyEffectPayload(
 
             int safeLevel = Math.clamp(payload.level(), 1, Config.getMaxEffectLevel());
             int safeSeconds = Math.clamp(payload.durationSeconds(), 1, Config.getMaxEffectDuration());
-            int maxBattery = Config.getMaxBattery();
-            int cost = ChaosClockItem.calculateCost(finalEffect.value(), safeLevel, safeSeconds, currentChaos);
+            int cost = 0;
 
-            if (cost > maxBattery) {
-                sender.displayClientMessage(
-                        Component.translatable("message.ainychaotic.cost_exceeds_max", cost, maxBattery)
-                                .withStyle(ChatFormatting.RED), true);
-                return;
+            if (!isCreative) {
+                int maxBattery = Config.getMaxBattery();
+                cost = ChaosClockItem.calculateCost(finalEffect.value(), safeLevel, safeSeconds, currentChaos);
+
+                if (cost > maxBattery) {
+                    sender.displayClientMessage(
+                            Component.translatable("message.ainychaotic.cost_exceeds_max", cost, maxBattery)
+                                    .withStyle(ChatFormatting.RED), true);
+                    return;
+                }
+
+                sender.getCooldowns().addCooldown(clockStack.getItem(), 10);
             }
 
-            sender.getCooldowns().addCooldown(ModItems.CHAOS_CLOCK.get(), 10);
             RandomSource random = serverLevel.random;
 
             // --- 3. ESTADO OVERCLOCK ---
@@ -256,6 +257,10 @@ public record ApplyEffectPayload(
             }
 
             // --- 5. BATERIA, AVISO E EXPLOSÃO ---
+            if (isCreative) {
+                return;
+            }
+
             boolean drainedPastZero = cost >= currentCharge;
             int remainingCharge = Math.max(0, currentCharge - cost);
             boolean inRedZone = ChaosClockItem.isInRedZone(remainingCharge);
@@ -451,9 +456,12 @@ public record ApplyEffectPayload(
         }
     }
 
-    private static ItemStack findHeldClock(ServerPlayer player) {
-        if (player.getMainHandItem().is(ModItems.CHAOS_CLOCK.get())) return player.getMainHandItem();
-        if (player.getOffhandItem().is(ModItems.CHAOS_CLOCK.get())) return player.getOffhandItem();
-        return ItemStack.EMPTY;
+    private static ItemStack findUsableClock(ServerPlayer player) {
+        return CuriosCompat.findFirstUsable(
+                player,
+                false,
+                ModItems.CREATIVE_CHAOS_CLOCK.get(),
+                ModItems.CHAOS_CLOCK.get()
+        ).orElse(ItemStack.EMPTY);
     }
 }

@@ -15,8 +15,8 @@ import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 
 public class ModItemTagsProvider extends ItemTagsProvider {
-    private static final TagKey<Item> CURIOS_CHARM =
-            ItemTags.create(ResourceLocation.fromNamespaceAndPath("curios", "charm"));
+    private static final TagKey<Item> CURIOS_BELT =
+            ItemTags.create(ResourceLocation.fromNamespaceAndPath("curios", "belt"));
     public ModItemTagsProvider(
             PackOutput output,
             CompletableFuture<HolderLookup.Provider> lookupProvider,
@@ -27,7 +27,8 @@ public class ModItemTagsProvider extends ItemTagsProvider {
     }
     @Override
     protected void addTags(HolderLookup.Provider provider) {
-        tag(CURIOS_CHARM)
-                .add(ModItems.CHAOS_CLOCK.get());
+        tag(CURIOS_BELT)
+                .add(ModItems.CHAOS_CLOCK.get())
+                .add(ModItems.CREATIVE_CHAOS_CLOCK.get());
     }
 }

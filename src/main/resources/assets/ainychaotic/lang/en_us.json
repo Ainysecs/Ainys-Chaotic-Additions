@@ -1,9 +1,13 @@
 {
   "item.ainychaotic.chaos_clock": "Chaos Clock",
+  "item.ainychaotic.creative_chaos_clock": "Creative Chaos Clock",
   "itemGroup.ainychaotic": "Ainy's Chaotic Additions",
 
-  "death.attack.chaos_overheat": "%1$s thought the core could handle just one more click",
-  "death.attack.chaos_overheat.player": "%1$s was erased from the timeline while fighting %2$s",
+  "key.categories.ainychaotic": "Ainy's Chaotic Additions",
+  "key.ainychaotic.open_clock": "Open Chaos Clock",
+  
+  "death.attack.chaos_overheat": "%1$s was incinerated by an overheated core",
+  "death.attack.chaos_overheat.player": "%1$s was incinerated by the core while fighting %2$s",
 
   "message.ainychaotic.target_invalid": "Target is invalid, dead, or offline.",
   "message.ainychaotic.out_of_range": "Out of range! Max %s blocks (same dimension).",
@@ -24,12 +28,8 @@
   "tooltip.ainychaotic.unstable_risk": "  • Risk: May scramble effect or redirect target",
   "tooltip.ainychaotic.ally_compromised": "  • Warning: Ally & PvP safety interlock DISABLED",
   "tooltip.ainychaotic.state_perfect": "State: Perfect (Ally Safety Active)",
-  "tooltip.ainychaotic.hold_shift": "Hold [Shift] for mechanics & repair info",
-  "tooltip.ainychaotic.shift_redzone": "• Below %s%% charge the clock slows recharge and burns through armor.",
-  "tooltip.ainychaotic.shift_collapse": "• Draining it or pushing further causes an explosion & 10m Chaos Overclock.",
-  "tooltip.ainychaotic.shift_allies": "• Protects teammates and tamed pets from debuffs — unless Overclocked.",
-  "tooltip.ainychaotic.shift_anvil_echo": "• Anvil + Echo Shard: Restores 50%% battery and cools heat (6 XP).",
-  "tooltip.ainychaotic.shift_anvil_amethyst": "• Anvil + Amethyst Shard: Reduces Overclock by 2m30s & -25%% Chaos (5 XP).",
+  "tooltip.ainychaotic.creative_battery": "Battery: ∞",
+  "tooltip.ainychaotic.creative_no_penalties": "State: Creative (No cost or penalties)",
 
   "gui.ainychaotic.effect": "Effect",
   "gui.ainychaotic.you": "You",
@@ -65,5 +65,7 @@
   "jei.ainychaotic.info.1": "Lets you apply any registered status effect (including modded ones) to players or nearby entities, powered by an internal battery.",
   "jei.ainychaotic.info.2": "Low charge slows passive recharge. Pushing into the Red Zone burns straight through armor and enchantments — pushing further or draining the core triggers a fiery explosion, a random heavy debuff, and a 10-minute Chaos Overclock.",
   "jei.ainychaotic.info.3": "While Overclocked, the clock stays usable with cheaper casts and bonus level surges, but ally safety breaks and casts can scramble effects or redirect onto anyone nearby.",
-  "jei.ainychaotic.info.4": "Anvil Maintenance: Use an Echo Shard to recover 50% battery and clear heat, or Amethyst Shards to shave off Overclock time and Chaos instability."
+  "jei.ainychaotic.info.4": "Anvil Maintenance: Use an Echo Shard to restore 50% battery and clear heat, or Amethyst Shards to reduce Overclock time (-2:30) and Chaos instability (-25%).",
+  "jei.ainychaotic.creative_info.1": "Creative-only variant of the Chaos Clock. Cannot be crafted in Survival.",
+  "jei.ainychaotic.creative_info.2": "Features infinite battery, no cooldown, and full immunity to Red Zone burns, explosions, and Chaotic Overclock."
 }

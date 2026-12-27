@@ -1,5 +1,6 @@
 package com.ainysecs.ainychaotic;
 
+import com.ainysecs.ainychaotic.compat.CuriosCompat;
 import com.ainysecs.ainychaotic.event.ModEvents;
 import com.ainysecs.ainychaotic.network.ModNetworking;
 import com.ainysecs.ainychaotic.registry.ModDataComponents;
@@ -32,6 +33,7 @@ public class AinyChaotic {
                     .icon(() -> ModItems.CHAOS_CLOCK.get().getDefaultInstance())
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.CHAOS_CLOCK.get());
+                        output.accept(ModItems.CREATIVE_CHAOS_CLOCK.get());
                     })
                     .build());
 
@@ -40,6 +42,7 @@ public class AinyChaotic {
         CREATIVE_MODE_TABS.register(modEventBus);
         ModDataComponents.DATA_COMPONENTS.register(modEventBus);
         modEventBus.addListener(ModNetworking::register);
+        CuriosCompat.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(ModEvents::onAnvilUpdate);
         modContainer.registerConfig(ModConfig.Type.SERVER, Config.SPEC);
     }

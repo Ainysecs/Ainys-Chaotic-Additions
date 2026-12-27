@@ -4,13 +4,13 @@ import com.ainysecs.ainychaotic.Config;
 import com.ainysecs.ainychaotic.component.ClockBattery;
 import com.ainysecs.ainychaotic.item.ChaosClockItem;
 import com.ainysecs.ainychaotic.registry.ModItems;
-
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.event.AnvilUpdateEvent;
 
 public class ModEvents {
-
     public static void onAnvilUpdate(AnvilUpdateEvent event) {
         ItemStack left = event.getLeft();
         ItemStack right = event.getRight();
@@ -36,9 +36,10 @@ public class ModEvents {
 
             ItemStack output = left.copy();
             ChaosClockItem.setBattery(output, new ClockBattery(restoredCharge, now, keepOverclockEnd, 0, currentChaos));
+            int extraRenameCost = applyCustomName(left, output, event.getName());
 
             event.setOutput(output);
-            event.setCost(6);
+            event.setCost(6 + extraRenameCost);
             event.setMaterialCost(1);
             return;
         }
@@ -55,10 +56,27 @@ public class ModEvents {
 
             ItemStack output = left.copy();
             ChaosClockItem.setBattery(output, new ClockBattery(currentCharge, now, nextOverclockEnd, currentHeat, nextChaos));
+            int extraRenameCost = applyCustomName(left, output, event.getName());
 
             event.setOutput(output);
-            event.setCost(5);
+            event.setCost(5 + extraRenameCost);
             event.setMaterialCost(1);
         }
+    }
+
+    private static int applyCustomName(ItemStack left, ItemStack output, String newName) {
+        if (newName == null) {
+            return 0;
+        }
+        if (!newName.isBlank()) {
+            if (!newName.equals(left.getHoverName().getString())) {
+                output.set(DataComponents.CUSTOM_NAME, Component.literal(newName));
+                return 1;
+            }
+        } else if (left.has(DataComponents.CUSTOM_NAME)) {
+            output.remove(DataComponents.CUSTOM_NAME);
+            return 1;
+        }
+        return 0;
     }
 }

@@ -1,9 +1,13 @@
 {
   "item.ainychaotic.chaos_clock": "Relógio do Caos",
+  "item.ainychaotic.creative_chaos_clock": "Relógio do Caos Criativo",
   "itemGroup.ainychaotic": "Ainy's Chaotic Additions",
 
+  "key.categories.ainychaotic": "Ainy's Chaotic Additions",
+  "key.ainychaotic.open_clock": "Abrir Relógio do Caos",
+  
   "death.attack.chaos_overheat": "%1$s descobriu que o núcleo não tem garantia contra derretimento",
-  "death.attack.chaos_overheat.player": "%1$s foi apagado da linha do tempo lutando contra %2$s",
+  "death.attack.chaos_overheat.player": "%1$s foi de arrasta tentando tankar %2$s",
 
   "message.ainychaotic.target_invalid": "Alvo inválido, morto ou offline.",
   "message.ainychaotic.out_of_range": "Alvo fora de alcance! Máx. %s blocos (mesma dimensão).",
@@ -19,17 +23,13 @@
 
   "tooltip.ainychaotic.battery": "Bateria: %s%% (%s/%s)",
   "tooltip.ainychaotic.overheated": "Superaquecido: Estresse %s/%s",
-  "tooltip.ainychaotic.overclocked": "OVERCLOCK: %s%% Caos (%s)",
-  "tooltip.ainychaotic.unstable_bonus": "• Bônus: Até -35%% de custo e chance de +1/+2 Níveis",
-  "tooltip.ainychaotic.unstable_risk": "• Risco: Pode embaralhar o efeito ou redirecionar o alvo",
-  "tooltip.ainychaotic.ally_compromised": "• Alerta: Trava de segurança de aliados DESATIVADA",
+  "tooltip.ainychaotic.overclocked": " OVERCLOCK: %s%% Caos (%s) ",
+  "tooltip.ainychaotic.unstable_bonus": "  • Bônus: Até -35%% de custo e chance de +1/+2 Níveis",
+  "tooltip.ainychaotic.unstable_risk": "  • Risco: Pode embaralhar o efeito ou redirecionar o alvo",
+  "tooltip.ainychaotic.ally_compromised": "  • Alerta: Trava de segurança de aliados DESATIVADA",
   "tooltip.ainychaotic.state_perfect": "Estado: Perfeito (Proteção de Aliados Ativa)",
-  "tooltip.ainychaotic.hold_shift": "Segure [Shift] para mecânicas e reparo",
-  "tooltip.ainychaotic.shift_redzone": "• Abaixo de %s%% a recarga fica lenta e o uso queima ignorando armadura.",
-  "tooltip.ainychaotic.shift_collapse": "• Zerar ou insistir causa explosão e 10 min de Overclock Caótico.",
-  "tooltip.ainychaotic.shift_allies": "• Protege aliados de /team e pets contra debuffs — exceto em Overclock.",
-  "tooltip.ainychaotic.shift_anvil_echo": "• Bigorna + Echo Shard: Recupera 50%% de bateria e resfria (6 XP).",
-  "tooltip.ainychaotic.shift_anvil_amethyst": "• Bigorna + Ametista: Reduz Overclock em 2m30s e -25%% de Caos (5 XP).",
+  "tooltip.ainychaotic.creative_battery": "Bateria: ∞",
+  "tooltip.ainychaotic.creative_no_penalties": "Estado: Criativo (Sem custo ou penalidades)",
 
   "gui.ainychaotic.effect": "Efeito",
   "gui.ainychaotic.you": "Você",
@@ -65,5 +65,7 @@
   "jei.ainychaotic.info.1": "Permite aplicar qualquer efeito registrado (inclusive de outros mods) em jogadores ou entidades próximas, consumindo uma bateria interna.",
   "jei.ainychaotic.info.2": "Carga baixa desacelera a recarga passiva. Entrar na Zona Vermelha queima ignorando armadura e encantamentos — insistir ou zerar causa explosão com fogo, um debuff pesado aleatório e 10 minutos de Overclock Caótico.",
   "jei.ainychaotic.info.3": "Em Overclock, o relógio continua utilizável com desconto de custo e surtos de níveis bônus, mas a proteção de aliados falha e os usos podem embaralhar efeitos ou atingir qualquer um por perto.",
-  "jei.ainychaotic.info.4": "Manutenção na Bigorna: Use Echo Shard para recuperar 50% de bateria e resfriar o núcleo, ou Fragmentos de Ametista para reduzir o tempo de Overclock e a instabilidade."
+  "jei.ainychaotic.info.4": "Manutenção na Bigorna: Use Fragmento de Eco para recuperar 50% de bateria e resfriar o núcleo, ou Fragmentos de Ametista para reduzir o tempo de Overclock (-02:30) e a instabilidade (-25%).",
+  "jei.ainychaotic.creative_info.1": "Variante exclusiva do modo Criativo do Relógio do Caos. Não pode ser fabricada no Sobrevivência.",
+  "jei.ainychaotic.creative_info.2": "Possui bateria infinita, sem tempo de recarga e imunidade total a queimaduras da Zona Vermelha, explosões e Overclock Caótico."
 }
