@@ -49,6 +49,8 @@ public class ChaosClockScreen extends Screen {
     private String selectedTargetName;
     private String levelText;
     private String durationText;
+    private SlotButton effectSlotBtn;
+    private SlotButton targetSlotBtn;
     private UiStyle.StyledEditBox levelBox;
     private UiStyle.StyledEditBox durationBox;
     private UiStyle.StyledStepButton decLevelBtn;
@@ -105,16 +107,22 @@ public class ChaosClockScreen extends Screen {
         }
     }
 
+    private UiStyle.Theme getCurrentTheme() {
+        return UiStyle.Theme.of(ChaosClockItem.isCreativeClock(getActiveClock()));
+    }
+
     @Override
     protected void init() {
         this.leftPos = (this.width - PANEL_WIDTH) / 2;
         this.topPos = (this.height - PANEL_HEIGHT) / 2;
+        UiStyle.Theme theme = getCurrentTheme();
         this.helpButton = new UiStyle.StyledButton(leftPos + PANEL_WIDTH - 22, topPos + 4, 16, 16,
-                Component.literal("?"), b -> {});
+                Component.literal("?"), b -> {}, theme);
         this.addRenderableWidget(this.helpButton);
-        this.addRenderableWidget(new SlotButton(
-                leftPos + 20, topPos + 30, 46, 46,
-                () -> Minecraft.getInstance().setScreen(new EffectSelectScreen(this, effect -> {
+
+        this.effectSlotBtn = new SlotButton(
+                leftPos + 20, topPos + 30, 46, 46, theme,
+                () -> Minecraft.getInstance().setScreen(new EffectSelectScreen(this, getCurrentTheme(), effect -> {
                     this.selectedEffect = effect;
                     savedEffect = effect;
                 })),
@@ -124,14 +132,14 @@ public class ChaosClockScreen extends Screen {
                         RenderSystem.enableBlend();
                         graphics.blit(btn.getX() + 10, btn.getY() + 10, 0, 26, 26, sprite);
                     } else {
-                        graphics.drawCenteredString(this.font, "+", btn.getX() + 23, btn.getY() + 19, 0xFF8866AA);
+                        graphics.drawCenteredString(this.font, "+", btn.getX() + 23, btn.getY() + 19, btn.getTheme().titleColor());
                     }
                 }
-        ));
-
-        this.addRenderableWidget(new SlotButton(
-                leftPos + 110, topPos + 30, 46, 46,
-                () -> Minecraft.getInstance().setScreen(new TargetSelectScreen(this, (isPlayer, uuid, entityId, name) -> {
+        );
+        this.addRenderableWidget(this.effectSlotBtn);
+        this.targetSlotBtn = new SlotButton(
+                leftPos + 110, topPos + 30, 46, 46, theme,
+                () -> Minecraft.getInstance().setScreen(new TargetSelectScreen(this, getCurrentTheme(), (isPlayer, uuid, entityId, name) -> {
                     this.isPlayerTarget = isPlayer;
                     this.selectedTargetPlayerUuid = uuid;
                     this.selectedTargetEntityId = entityId;
@@ -161,8 +169,8 @@ public class ChaosClockScreen extends Screen {
                         } else {
                             int accent = ent != null
                                     ? UiStyle.getCategoryAccentColor(ent.getType().getCategory())
-                                    : 0xFFE879F9;
-                            graphics.fill(btn.getX() + 9, btn.getY() + 9, btn.getX() + 37, btn.getY() + 37, 0xFF21182E);
+                                    : btn.getTheme().titleColor();
+                            graphics.fill(btn.getX() + 9, btn.getY() + 9, btn.getX() + 37, btn.getY() + 37, btn.getTheme().btnBg());
                             graphics.renderOutline(btn.getX() + 9, btn.getY() + 9, 28, 28, accent);
                             String initial = (selectedTargetName != null && !selectedTargetName.isEmpty())
                                     ? selectedTargetName.substring(0, 1).toUpperCase()
@@ -171,11 +179,11 @@ public class ChaosClockScreen extends Screen {
                         }
                     }
                 }
-        ));
-
-        this.decLevelBtn = new UiStyle.StyledStepButton(leftPos + 74, topPos + 98, 16, 16, Component.literal("-"), -1, -10, this::adjustLevel);
+        );
+        this.addRenderableWidget(this.targetSlotBtn);
+        this.decLevelBtn = new UiStyle.StyledStepButton(leftPos + 74, topPos + 98, 16, 16, Component.literal("-"), -1, -10, this::adjustLevel, theme);
         this.addRenderableWidget(this.decLevelBtn);
-        this.levelBox = new UiStyle.StyledEditBox(this.font, leftPos + 92, topPos + 98, 46, 16, Component.translatable("gui.ainychaotic.level"));
+        this.levelBox = new UiStyle.StyledEditBox(this.font, leftPos + 92, topPos + 98, 46, 16, Component.translatable("gui.ainychaotic.level"), theme);
         this.levelBox.setFilter(s -> s.matches("\\d*"));
         this.levelBox.setMaxLength(3);
         this.levelBox.setValue(this.levelText);
@@ -184,11 +192,11 @@ public class ChaosClockScreen extends Screen {
             savedLevelText = val;
         });
         this.addRenderableWidget(this.levelBox);
-        this.incLevelBtn = new UiStyle.StyledStepButton(leftPos + 140, topPos + 98, 16, 16, Component.literal("+"), 1, 10, this::adjustLevel);
+        this.incLevelBtn = new UiStyle.StyledStepButton(leftPos + 140, topPos + 98, 16, 16, Component.literal("+"), 1, 10, this::adjustLevel, theme);
         this.addRenderableWidget(this.incLevelBtn);
-        this.decDurationBtn = new UiStyle.StyledStepButton(leftPos + 74, topPos + 120, 16, 16, Component.literal("-"), -1, -10, this::adjustDuration);
+        this.decDurationBtn = new UiStyle.StyledStepButton(leftPos + 74, topPos + 120, 16, 16, Component.literal("-"), -1, -10, this::adjustDuration, theme);
         this.addRenderableWidget(this.decDurationBtn);
-        this.durationBox = new UiStyle.StyledEditBox(this.font, leftPos + 92, topPos + 120, 46, 16, Component.translatable("gui.ainychaotic.duration"));
+        this.durationBox = new UiStyle.StyledEditBox(this.font, leftPos + 92, topPos + 120, 46, 16, Component.translatable("gui.ainychaotic.duration"), theme);
         this.durationBox.setFilter(s -> s.matches("\\d*"));
         this.durationBox.setMaxLength(4);
         this.durationBox.setValue(this.durationText);
@@ -197,12 +205,25 @@ public class ChaosClockScreen extends Screen {
             savedDurationText = val;
         });
         this.addRenderableWidget(this.durationBox);
-        this.incDurationBtn = new UiStyle.StyledStepButton(leftPos + 140, topPos + 120, 16, 16, Component.literal("+"), 1, 10, this::adjustDuration);
+        this.incDurationBtn = new UiStyle.StyledStepButton(leftPos + 140, topPos + 120, 16, 16, Component.literal("+"), 1, 10, this::adjustDuration, theme);
         this.addRenderableWidget(this.incDurationBtn);
         this.applyButton = new UiStyle.StyledButton(leftPos + 20, topPos + 152, 136, 22,
-                Component.translatable("gui.ainychaotic.apply"), btn -> applyEffect());
+                Component.translatable("gui.ainychaotic.apply"), btn -> applyEffect(), theme);
         this.addRenderableWidget(this.applyButton);
         updateWidgetsState();
+    }
+
+    private void syncWidgetsTheme(UiStyle.Theme theme) {
+        if (helpButton != null) helpButton.setTheme(theme);
+        if (effectSlotBtn != null) effectSlotBtn.setTheme(theme);
+        if (targetSlotBtn != null) targetSlotBtn.setTheme(theme);
+        if (decLevelBtn != null) decLevelBtn.setTheme(theme);
+        if (incLevelBtn != null) incLevelBtn.setTheme(theme);
+        if (decDurationBtn != null) decDurationBtn.setTheme(theme);
+        if (incDurationBtn != null) incDurationBtn.setTheme(theme);
+        if (levelBox != null) levelBox.setTheme(theme);
+        if (durationBox != null) durationBox.setTheme(theme);
+        if (applyButton != null) applyButton.setTheme(theme);
     }
 
     private void adjustLevel(int delta) {
@@ -225,7 +246,6 @@ public class ChaosClockScreen extends Screen {
         if (keyOpt.isEmpty()) return;
         int level = Math.clamp(parsePositiveInt(levelText, 1), 1, Config.getMaxEffectLevel());
         int duration = Math.clamp(parsePositiveInt(durationText, 1), 1, Config.getMaxEffectDuration());
-
         PacketDistributor.sendToServer(new ApplyEffectPayload(
                 keyOpt.get().location(),
                 isPlayerTarget,
@@ -234,7 +254,6 @@ public class ChaosClockScreen extends Screen {
                 level,
                 duration
         ));
-
         this.onClose();
     }
 
@@ -278,6 +297,10 @@ public class ChaosClockScreen extends Screen {
     private void updateWidgetsState() {
         if (applyButton == null) return;
 
+        ItemStack clock = getActiveClock();
+        boolean isCreative = ChaosClockItem.isCreativeClock(clock);
+        UiStyle.Theme theme = UiStyle.Theme.of(isCreative);
+        syncWidgetsTheme(theme);
         boolean isInstant = selectedEffect != null && selectedEffect.value().isInstantenous();
         if (durationBox != null) {
             durationBox.active = !isInstant;
@@ -285,16 +308,14 @@ public class ChaosClockScreen extends Screen {
         }
         if (decDurationBtn != null) decDurationBtn.active = !isInstant;
         if (incDurationBtn != null) incDurationBtn.active = !isInstant;
-
-        ItemStack clock = getActiveClock();
         if (clock.isEmpty() || selectedEffect == null) {
             applyButton.active = false;
             applyButton.setMessage(Component.translatable("gui.ainychaotic.apply"));
-            applyButton.setColors(UiStyle.BTN_BG_DISABLED, 0xFF2B2735);
+            applyButton.resetColors();
             return;
         }
 
-        if (ChaosClockItem.isCreativeClock(clock)) {
+        if (isCreative) {
             applyButton.active = true;
             applyButton.setMessage(Component.translatable("gui.ainychaotic.apply").withStyle(ChatFormatting.AQUA));
             applyButton.setColors(0xCC0D2833, 0xFF00E5FF);
@@ -341,25 +362,25 @@ public class ChaosClockScreen extends Screen {
 
         ItemStack clock = getActiveClock();
         boolean isCreative = ChaosClockItem.isCreativeClock(clock);
+        UiStyle.Theme theme = UiStyle.Theme.of(isCreative);
         ClockBattery battery = (clock.isEmpty() || isCreative) ? ClockBattery.full() : ChaosClockItem.getBattery(clock);
         long t = now();
         boolean pulse = (System.currentTimeMillis() / 280) % 2 == 0;
 
-        int borderColor = UiStyle.DEFAULT_ACCENT;
-        ResourceLocation bgTex = UiStyle.OBSIDIAN_TEX;
-        if (isCreative) {
-            borderColor = 0xFF00E5FF;
-            bgTex = UiStyle.SCULK_TEX;
-        } else if (battery.getEffectiveOverheat(t) > 0) {
-            borderColor = pulse ? 0xFFFF2222 : 0xFFFF7700;
-            bgTex = UiStyle.CRYING_OBSIDIAN_TEX;
-        } else if (battery.isOverclocked(t)) {
-            borderColor = pulse ? 0xFFD946EF : 0xFFFF1E56;
-            bgTex = UiStyle.CRYING_OBSIDIAN_TEX;
+        int borderColor = theme.accent();
+        ResourceLocation bgTex = theme.bgTexture();
+        if (!isCreative) {
+            if (battery.getEffectiveOverheat(t) > 0) {
+                borderColor = pulse ? 0xFFFF2222 : 0xFFFF7700;
+                bgTex = UiStyle.CRYING_OBSIDIAN_TEX;
+            } else if (battery.isOverclocked(t)) {
+                borderColor = pulse ? 0xFFD946EF : 0xFFFF1E56;
+                bgTex = UiStyle.CRYING_OBSIDIAN_TEX;
+            }
         }
 
-        UiStyle.drawPanel(graphics, leftPos, topPos, PANEL_WIDTH, PANEL_HEIGHT, borderColor, bgTex);
-        drawBatteryBar(graphics, battery, t, pulse, isCreative);
+        UiStyle.drawPanel(graphics, leftPos, topPos, PANEL_WIDTH, PANEL_HEIGHT, theme, borderColor, bgTex);
+        drawBatteryBar(graphics, battery, t, pulse, isCreative, theme);
     }
 
     @Override
@@ -367,6 +388,7 @@ public class ChaosClockScreen extends Screen {
         super.render(graphics, mouseX, mouseY, partialTick);
         ItemStack clock = getActiveClock();
         boolean isCreative = ChaosClockItem.isCreativeClock(clock);
+        UiStyle.Theme theme = UiStyle.Theme.of(isCreative);
         ClockBattery battery = (clock.isEmpty() || isCreative) ? ClockBattery.full() : ChaosClockItem.getBattery(clock);
         long t = now();
         int charge = battery.getEffectiveCharge(t);
@@ -382,11 +404,11 @@ public class ChaosClockScreen extends Screen {
                             .withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
         } else if (!clock.isEmpty()) {
             titleComp = Component.empty()
-                    .append(Component.literal("> ").withStyle(s -> s.withColor(isCreative ? 0x00E5FF : 0xC026FF)))
+                    .append(Component.literal("> ").withStyle(s -> s.withColor(theme.accent() & 0x00FFFFFF)))
                     .append(clock.getHoverName());
         } else {
             titleComp = Component.empty()
-                    .append(Component.literal("> ").withStyle(s -> s.withColor(0xC026FF)))
+                    .append(Component.literal("> ").withStyle(s -> s.withColor(theme.accent() & 0x00FFFFFF)))
                     .append(Component.translatable("item.ainychaotic.chaos_clock")
                             .withStyle(s -> s.withColor(0xFF1E56).withBold(true)));
         }
@@ -396,7 +418,7 @@ public class ChaosClockScreen extends Screen {
                 : Component.translatable("gui.ainychaotic.effect").getString();
         String targetName = trimName(selectedTargetName, 14);
         graphics.drawCenteredString(this.font, effectName, leftPos + 43, topPos + 80, 0xE5E5E5);
-        graphics.drawCenteredString(this.font, targetName, leftPos + 133, topPos + 80, isPlayerTarget ? 0xE5E5E5 : 0xF0ABFC);
+        graphics.drawCenteredString(this.font, targetName, leftPos + 133, topPos + 80, isPlayerTarget ? 0xE5E5E5 : theme.titleColor());
         graphics.drawString(this.font, Component.translatable("gui.ainychaotic.level"), leftPos + 20, topPos + 102, 0xCCCCCC, false);
         boolean isInstant = selectedEffect != null && selectedEffect.value().isInstantenous();
         graphics.drawString(this.font,
@@ -426,8 +448,9 @@ public class ChaosClockScreen extends Screen {
         }
 
         if (helpButton != null && helpButton.isHovered()) {
+            ChatFormatting titleFmt = isCreative ? ChatFormatting.AQUA : ChatFormatting.LIGHT_PURPLE;
             List<Component> helpTips = List.of(
-                    Component.literal("Ajuda / Atalhos").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD),
+                    Component.literal("Ajuda / Atalhos").withStyle(titleFmt, ChatFormatting.BOLD),
                     Component.literal("• +/- Esq: ±1 | Dir: ±10").withStyle(ChatFormatting.GRAY),
                     Component.literal("• Segure +/- para repetir rápido").withStyle(ChatFormatting.GRAY),
                     Component.literal("• E / X fecham o menu").withStyle(ChatFormatting.GRAY)
@@ -472,16 +495,14 @@ public class ChaosClockScreen extends Screen {
         }
     }
 
-    private void drawBatteryBar(GuiGraphics graphics, ClockBattery battery, long t, boolean pulse, boolean isCreative) {
+    private void drawBatteryBar(GuiGraphics graphics, ClockBattery battery, long t, boolean pulse, boolean isCreative, UiStyle.Theme theme) {
         int barX = leftPos + 188;
         int barY = topPos + 42;
         int barW = 36;
         int barH = 114;
-
-        graphics.fill(barX + 10, barY - 5, barX + barW - 10, barY - 2, 0xFF4A3D5C);
-        graphics.fill(barX - 2, barY - 2, barX + barW + 2, barY + barH + 2, 0xCC2A2038);
-        graphics.fill(barX, barY, barX + barW, barY + barH, 0xE608070C);
-
+        graphics.fill(barX + 10, barY - 5, barX + barW - 10, barY - 2, theme.btnBorder());
+        graphics.fill(barX - 2, barY - 2, barX + barW + 2, barY + barH + 2, theme.headerGradTop());
+        graphics.fill(barX, barY, barX + barW, barY + barH, theme.inputBg());
         int segments = 10;
         int gap = 2;
         int totalGap = gap * (segments - 1);
@@ -503,13 +524,11 @@ public class ChaosClockScreen extends Screen {
         int redZoneH = Math.round(barH * (Config.getRedZonePercent() / 100.0f));
         int redLineY = barY + (barH - redZoneH);
         graphics.fill(barX, redLineY, barX + barW, barY + barH, 0x26FF1111);
-
         int max = Math.max(1, Config.getMaxBattery());
         int charge = battery.getEffectiveCharge(t);
         int chaos = battery.getEffectiveInstability(t);
         float chargeRatio = Math.clamp((float) charge / max, 0.0f, 1.0f);
         int filledSegments = Math.round(chargeRatio * segments);
-
         int baseColor;
         if (ChaosClockItem.isInRedZone(charge)) {
             baseColor = pulse ? 0xFFFF3333 : 0xFFCC1111;
@@ -544,7 +563,6 @@ public class ChaosClockScreen extends Screen {
                             ? (pulse ? 0xEEFF0000 : 0xAAFF4444)
                             : (ChaosClockItem.isInRedZone(remaining) ? 0xCCFF6600 : 0xBBFF1E56);
                 }
-
                 graphics.fill(sx, segY, ex, segY + segH, segColor);
                 graphics.fill(sx, segY, ex, segY + 1, 0x66FFFFFF);
                 graphics.fill(sx, segY, sx + 2, segY + segH, 0x26FFFFFF);
@@ -628,13 +646,22 @@ public class ChaosClockScreen extends Screen {
     }
 
     private static class SlotButton extends AbstractButton {
+        private UiStyle.Theme theme;
         private final Runnable onPressAction;
         private final BiConsumer<GuiGraphics, SlotButton> iconRenderer;
-
-        public SlotButton(int x, int y, int w, int h, Runnable onPressAction, BiConsumer<GuiGraphics, SlotButton> iconRenderer) {
+        public SlotButton(int x, int y, int w, int h, UiStyle.Theme theme, Runnable onPressAction, BiConsumer<GuiGraphics, SlotButton> iconRenderer) {
             super(x, y, w, h, Component.empty());
+            this.theme = theme;
             this.onPressAction = onPressAction;
             this.iconRenderer = iconRenderer;
+        }
+
+        public void setTheme(UiStyle.Theme theme) {
+            this.theme = theme;
+        }
+
+        public UiStyle.Theme getTheme() {
+            return this.theme;
         }
 
         @Override
@@ -644,8 +671,8 @@ public class ChaosClockScreen extends Screen {
 
         @Override
         protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            int bg = this.isHoveredOrFocused() ? 0xCC2A1D3D : 0xCC0D0B14;
-            int border = this.isHoveredOrFocused() ? 0xFFD946EF : 0xFF3E3052;
+            int bg = this.isHoveredOrFocused() ? theme.btnHoverBg() : theme.inputBg();
+            int border = this.isHoveredOrFocused() ? theme.btnHoverBorder() : theme.btnBorder();
             graphics.fill(getX(), getY(), getX() + width, getY() + height, bg);
             graphics.renderOutline(getX(), getY(), width, height, border);
             iconRenderer.accept(graphics, this);
