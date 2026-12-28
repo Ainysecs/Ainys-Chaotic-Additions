@@ -32,6 +32,7 @@ public class TargetSelectScreen extends Screen {
     public interface TargetCallback {
         void onSelect(boolean isPlayer, UUID playerUuid, int entityId, String displayName);
     }
+
     private enum TabMode { PLAYERS, ENTITIES }
     private final Screen parent;
     private final UiStyle.Theme theme;
@@ -64,7 +65,6 @@ public class TargetSelectScreen extends Screen {
             picked = part.getParent();
         }
         this.crosshairEntityId = (picked instanceof Mob mob && mob.isAlive() && !mob.isSpectator()) ? mob.getId() : -1;
-
         if (mc.getConnection() != null) {
             this.onlinePlayers = new ArrayList<>(mc.getConnection().getOnlinePlayers());
             this.onlinePlayers.sort(Comparator.comparing(p -> p.getProfile().getName(), String.CASE_INSENSITIVE_ORDER));
@@ -82,7 +82,6 @@ public class TargetSelectScreen extends Screen {
             this.nearbyEntities.sort(Comparator
                     .comparing((Mob e) -> e.getId() != crosshairEntityId)
                     .thenComparingDouble(e -> e.distanceToSqr(mc.player)));
-
             if (this.crosshairEntityId != -1) {
                 this.tabMode = TabMode.ENTITIES;
             }
@@ -106,7 +105,8 @@ public class TargetSelectScreen extends Screen {
                 Component.literal("?"), b -> {}, this.theme);
         this.addRenderableWidget(this.helpButton);
         this.searchBox = new UiStyle.StyledEditBox(this.font, innerX, topPos + 30, innerW, 18,
-                Component.translatable("gui.ainychaotic.search_target"), this.theme);
+                Component.translatable("gui.ainychaotic.search_target"), this.theme)
+                .setClearOnRightClick(true);
         this.searchBox.setHint(Component.translatableWithFallback("gui.ainychaotic.search_target_hint", "ex.: Steve, Zumbi"));
         this.searchBox.setResponder(q -> rebuildList());
         this.addRenderableWidget(this.searchBox);
@@ -207,7 +207,10 @@ public class TargetSelectScreen extends Screen {
                             .withStyle(ChatFormatting.GRAY),
                     Component.translatableWithFallback("gui.ainychaotic.help_target_search_2", "• Ex.: Steve, Zumbi, minecraft:zombie")
                             .withStyle(ChatFormatting.GRAY),
-                    Component.translatableWithFallback("gui.ainychaotic.help_subscreen_close", "• E / X voltam ao menu anterior")
+                    Component.translatableWithFallback("gui.ainychaotic.help_search_clear", "• Clique direito na busca para limpar")
+                            .withStyle(ChatFormatting.GRAY),
+                    Component.translatableWithFallback("gui.ainychaotic.help_subscreen_close", "• Pressione %s para voltar",
+                                    ModKeyMappings.getCloseKeysLabel())
                             .withStyle(ChatFormatting.GRAY)
             );
             graphics.renderTooltip(this.font, helpTips, Optional.empty(), mouseX, mouseY);
@@ -312,9 +315,12 @@ public class TargetSelectScreen extends Screen {
 
         @Override
         protected void renderListSeparators(GuiGraphics graphics) {}
+
         private abstract class BaseTargetEntry extends ObjectSelectionList.Entry<BaseTargetEntry> {}
+
         private class PlayerEntry extends BaseTargetEntry {
             private final PlayerInfo playerInfo;
+
             public PlayerEntry(PlayerInfo playerInfo) {
                 this.playerInfo = playerInfo;
             }
@@ -366,6 +372,7 @@ public class TargetSelectScreen extends Screen {
 
         private class EntityEntry extends BaseTargetEntry {
             private final Mob entity;
+
             public EntityEntry(Mob entity) {
                 this.entity = entity;
             }

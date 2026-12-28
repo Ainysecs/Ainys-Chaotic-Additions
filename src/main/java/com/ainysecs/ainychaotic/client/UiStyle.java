@@ -98,6 +98,7 @@ public final class UiStyle {
             0x4400E5FF,
             0xFF06B6D4
     );
+
     private static final Map<EntityType<?>, ItemStack> EGG_CACHE = new HashMap<>();
     public static ItemStack getSpawnEgg(EntityType<?> type) {
         return EGG_CACHE.computeIfAbsent(type, t -> {
@@ -105,6 +106,7 @@ public final class UiStyle {
             return egg != null ? new ItemStack(egg) : ItemStack.EMPTY;
         });
     }
+
     public static int getCategoryAccentColor(MobCategory category) {
         return switch (category) {
             case MONSTER -> 0xFFEF4444;
@@ -113,15 +115,19 @@ public final class UiStyle {
             default -> 0xFFA855F7;
         };
     }
+
     public static void drawPanel(GuiGraphics graphics, int x, int y, int w, int h, Theme theme) {
         drawPanel(graphics, x, y, w, h, theme, theme.accent(), theme.bgTexture());
     }
+
     public static void drawPanel(GuiGraphics graphics, int x, int y, int w, int h, int accentColor) {
         drawPanel(graphics, x, y, w, h, SURVIVAL, accentColor, OBSIDIAN_TEX);
     }
+
     public static void drawPanel(GuiGraphics graphics, int x, int y, int w, int h, int accentColor, ResourceLocation bgTexture) {
         drawPanel(graphics, x, y, w, h, SURVIVAL, accentColor, bgTexture);
     }
+
     public static void drawPanel(GuiGraphics graphics, int x, int y, int w, int h, Theme theme, int accentColor, ResourceLocation bgTexture) {
         graphics.fill(x - 3, y - 3, x + w + 3, y + h + 3, PANEL_SHADOW);
         graphics.enableScissor(x, y, x + w, y + h);
@@ -138,11 +144,13 @@ public final class UiStyle {
         for (int sy = y + 2; sy < y + h; sy += 2) {
             graphics.fill(x + 1, sy, x + w - 1, sy + 1, 0x16000000);
         }
+
         int dimBorder = (accentColor & 0x00FFFFFF) | 0x55000000;
         graphics.renderOutline(x, y, w, h, dimBorder);
         drawFadeDivider(graphics, x + 6, y + 23, w - 12, accentColor);
         drawCornerBrackets(graphics, x, y, w, h, 7, accentColor);
     }
+
     public static void drawFadeDivider(GuiGraphics graphics, int x, int y, int w, int color) {
         int rgb = color & 0x00FFFFFF;
         int steps = 12;
@@ -190,7 +198,6 @@ public final class UiStyle {
         private int height;
         private boolean dragging = false;
         private double dragOffset = 0;
-
         public void setBounds(int x, int y, int height) {
             this.x = x;
             this.y = y;
@@ -231,6 +238,7 @@ public final class UiStyle {
             this.dragging = true;
             return true;
         }
+
         public boolean mouseDragged(double mouseY, int button, int maxScroll, DoubleConsumer setScroll) {
             if (!this.dragging || button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return false;
             if (maxScroll <= 0) {
@@ -298,6 +306,7 @@ public final class UiStyle {
             this.activeTab = activeTab;
             return this;
         }
+
         @Override
         protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
             int bg;
@@ -329,6 +338,7 @@ public final class UiStyle {
             graphics.drawCenteredString(font, this.getMessage(), getX() + width / 2, getY() + (height - 8) / 2, textColor);
         }
     }
+
     public static class StyledStepButton extends AbstractButton {
         private static final int HOLD_DELAY_TICKS = 7;
         private static final int HOLD_REPEAT_TICKS = 2;
@@ -338,9 +348,11 @@ public final class UiStyle {
         private final IntConsumer onStep;
         private int heldButton = -1;
         private int holdTicks = 0;
+
         public StyledStepButton(int x, int y, int w, int h, Component label, int leftStep, int rightStep, IntConsumer onStep) {
             this(x, y, w, h, label, leftStep, rightStep, onStep, SURVIVAL);
         }
+
         public StyledStepButton(int x, int y, int w, int h, Component label, int leftStep, int rightStep, IntConsumer onStep, Theme theme) {
             super(x, y, w, h, label);
             this.leftStep = leftStep;
@@ -348,6 +360,7 @@ public final class UiStyle {
             this.onStep = onStep;
             this.theme = theme;
         }
+
         public StyledStepButton setTheme(Theme theme) {
             this.theme = theme;
             return this;
@@ -428,6 +441,7 @@ public final class UiStyle {
 
     public static class StyledEditBox extends EditBox {
         private Theme theme;
+        private boolean clearOnRightClick = false;
 
         public StyledEditBox(Font font, int x, int y, int w, int h, Component message) {
             this(font, x, y, w, h, message, SURVIVAL);
@@ -442,6 +456,27 @@ public final class UiStyle {
         public StyledEditBox setTheme(Theme theme) {
             this.theme = theme;
             return this;
+        }
+
+        public StyledEditBox setClearOnRightClick(boolean clearOnRightClick) {
+            this.clearOnRightClick = clearOnRightClick;
+            return this;
+        }
+
+        @Override
+        public boolean mouseClicked(double mouseX, double mouseY, int button) {
+            if (this.clearOnRightClick
+                    && button == GLFW.GLFW_MOUSE_BUTTON_RIGHT
+                    && this.active
+                    && this.visible
+                    && this.isMouseOver(mouseX, mouseY)) {
+                if (!this.getValue().isEmpty()) {
+                    this.setValue("");
+                }
+                this.setFocused(true);
+                return true;
+            }
+            return super.mouseClicked(mouseX, mouseY, button);
         }
 
         @Override

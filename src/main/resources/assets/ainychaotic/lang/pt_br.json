@@ -5,7 +5,7 @@
 
   "key.categories.ainychaotic": "Ainy's Chaotic Additions",
   "key.ainychaotic.open_clock": "Abrir Relógio do Caos",
-  
+
   "death.attack.chaos_overheat": "%1$s descobriu que o núcleo não tem garantia contra derretimento",
   "death.attack.chaos_overheat.player": "%1$s foi de arrasta tentando tankar %2$s",
 
@@ -53,13 +53,26 @@
   "gui.ainychaotic.tip_overclock": "Overclock: %s%% Caos (%s restantes)",
   "gui.ainychaotic.select_effect": "Escolher Efeito",
   "gui.ainychaotic.search_effect": "Buscar efeito ou mod...",
+  "gui.ainychaotic.search_effect_hint": "Escreva aqui",
   "gui.ainychaotic.filter_all": "Todos",
   "gui.ainychaotic.filter_buffs": "Buffs",
   "gui.ainychaotic.filter_debuffs": "Debuffs",
   "gui.ainychaotic.select_target": "Escolher Alvo",
   "gui.ainychaotic.search_target": "Buscar jogador ou entidade...",
+  "gui.ainychaotic.search_target_hint": "Escreva aqui",
   "gui.ainychaotic.tab_players": "Jogadores",
   "gui.ainychaotic.tab_entities": "Entidades",
+  "gui.ainychaotic.help_main_title": "Ajuda",
+  "gui.ainychaotic.help_main_step_click": "• +/- Esq: ±1 | Dir: ±10",
+  "gui.ainychaotic.help_main_step_hold": "• Segure +/- para ajustar rápido",
+  "gui.ainychaotic.help_main_close": "• Pressione %s para fechar",
+  "gui.ainychaotic.help_search_title": "Ajuda",
+  "gui.ainychaotic.help_effect_search_1": "• Busque por nome do efeito, ID ou mod",
+  "gui.ainychaotic.help_effect_search_2": "• Ex.: Velocidade, minecraft:haste",
+  "gui.ainychaotic.help_target_search_1": "• Busque por nick, nome da entidade ou ID",
+  "gui.ainychaotic.help_target_search_2": "• Ex.: Steve, minecraft:zombie",
+  "gui.ainychaotic.help_search_clear": "• Clique direito na busca para limpar",
+  "gui.ainychaotic.help_subscreen_close": "• Pressione %s para voltar",
   "gui.ainychaotic.back": "Voltar",
 
   "jei.ainychaotic.info.1": "Permite aplicar qualquer efeito registrado (inclusive de outros mods) em jogadores ou entidades próximas, consumindo uma bateria interna.",

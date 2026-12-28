@@ -7,6 +7,7 @@ import com.ainysecs.ainychaotic.registry.ModItems;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -19,6 +20,7 @@ import org.lwjgl.glfw.GLFW;
 
 public final class ModKeyMappings {
     private ModKeyMappings() {}
+
     public static final Lazy<KeyMapping> OPEN_CLOCK = Lazy.of(() -> new KeyMapping(
             "key.ainychaotic.open_clock",
             KeyConflictContext.IN_GAME,
@@ -39,6 +41,29 @@ public final class ModKeyMappings {
                 && openClock.getKey().equals(key)
                 && openClock.getKeyModifier().isActive(KeyConflictContext.GUI);
     }
+
+    public static Component getCloseKeysLabel() {
+        Minecraft mc = Minecraft.getInstance();
+        String invKey = !mc.options.keyInventory.isUnbound()
+                ? mc.options.keyInventory.getTranslatedKeyMessage().getString()
+                : null;
+        KeyMapping openClock = OPEN_CLOCK.get();
+        String clockKey = !openClock.isUnbound()
+                ? openClock.getTranslatedKeyMessage().getString()
+                : null;
+
+        if (invKey != null && clockKey != null && !invKey.equalsIgnoreCase(clockKey)) {
+            return Component.literal(invKey + " / " + clockKey);
+        }
+        if (invKey != null) {
+            return Component.literal(invKey);
+        }
+        if (clockKey != null) {
+            return Component.literal(clockKey);
+        }
+        return Component.literal("ESC");
+    }
+
     @EventBusSubscriber(modid = AinyChaotic.MODID, value = Dist.CLIENT)
     public static final class ModBusEvents {
         @SubscribeEvent

@@ -41,6 +41,7 @@ public class EffectSelectScreen extends Screen {
     public EffectSelectScreen(Screen parent, Consumer<Holder<MobEffect>> onSelect) {
         this(parent, UiStyle.SURVIVAL, onSelect);
     }
+
     public EffectSelectScreen(Screen parent, UiStyle.Theme theme, Consumer<Holder<MobEffect>> onSelect) {
         super(Component.translatable("gui.ainychaotic.select_effect"));
         this.parent = parent;
@@ -73,7 +74,8 @@ public class EffectSelectScreen extends Screen {
                 Component.literal("?"), b -> {}, this.theme);
         this.addRenderableWidget(this.helpButton);
         this.searchBox = new UiStyle.StyledEditBox(this.font, innerX, topPos + 30, innerW, 18,
-                Component.translatable("gui.ainychaotic.search_effect"), this.theme);
+                Component.translatable("gui.ainychaotic.search_effect"), this.theme)
+                .setClearOnRightClick(true);
         this.searchBox.setHint(Component.translatableWithFallback("gui.ainychaotic.search_effect_hint", "ex.: Minecraft"));
         this.searchBox.setResponder(q -> rebuildList());
         this.addRenderableWidget(this.searchBox);
@@ -159,7 +161,6 @@ public class EffectSelectScreen extends Screen {
                 .append(Component.literal("> ").withStyle(s -> s.withColor(this.theme.accent() & 0x00FFFFFF)))
                 .append(this.title);
         graphics.drawString(this.font, headerTitle, leftPos + 10, topPos + 8, this.theme.titleColor(), false);
-
         if (this.effectList != null) {
             this.scrollbar.render(graphics, mouseX, mouseY,
                     this.effectList.getScrollAmount(), this.effectList.getMaxScroll(), this.theme);
@@ -174,7 +175,10 @@ public class EffectSelectScreen extends Screen {
                             .withStyle(ChatFormatting.GRAY),
                     Component.translatableWithFallback("gui.ainychaotic.help_effect_search_2", "• Ex.: Velocidade, minecraft, speed")
                             .withStyle(ChatFormatting.GRAY),
-                    Component.translatableWithFallback("gui.ainychaotic.help_subscreen_close", "• E / X voltam ao menu anterior")
+                    Component.translatableWithFallback("gui.ainychaotic.help_search_clear", "• Clique direito na busca para limpar")
+                            .withStyle(ChatFormatting.GRAY),
+                    Component.translatableWithFallback("gui.ainychaotic.help_subscreen_close", "• Pressione %s para voltar",
+                                    ModKeyMappings.getCloseKeysLabel())
                             .withStyle(ChatFormatting.GRAY)
             );
             graphics.renderTooltip(this.font, helpTips, Optional.empty(), mouseX, mouseY);
@@ -307,7 +311,6 @@ public class EffectSelectScreen extends Screen {
                 TextureAtlasSprite sprite = Minecraft.getInstance().getMobEffectTextures().get(holder);
                 RenderSystem.enableBlend();
                 graphics.blit(left + 4, top + 3, 0, 18, 18, sprite);
-
                 int textColor = switch (holder.value().getCategory()) {
                     case BENEFICIAL -> 0x88FF88;
                     case HARMFUL -> 0xFF7777;
@@ -316,7 +319,6 @@ public class EffectSelectScreen extends Screen {
 
                 int maxTextWidth = width - 34;
                 String effectName = trimToWidth(holder.value().getDisplayName().getString(), maxTextWidth);
-
                 if (modLabel != null) {
                     graphics.drawString(font, effectName, left + 28, top + 3, textColor, false);
                     graphics.drawString(font, trimToWidth(modLabel, maxTextWidth), left + 28, top + 13, 0x9999AA, false);

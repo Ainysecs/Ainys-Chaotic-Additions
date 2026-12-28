@@ -5,7 +5,7 @@
 
   "key.categories.ainychaotic": "Ainy's Chaotic Additions",
   "key.ainychaotic.open_clock": "Open Chaos Clock",
-  
+
   "death.attack.chaos_overheat": "%1$s was incinerated by an overheated core",
   "death.attack.chaos_overheat.player": "%1$s was incinerated by the core while fighting %2$s",
 
@@ -53,13 +53,26 @@
   "gui.ainychaotic.tip_overclock": "Overclock: %s%% Chaos (%s remaining)",
   "gui.ainychaotic.select_effect": "Select Effect",
   "gui.ainychaotic.search_effect": "Search effect or mod...",
+  "gui.ainychaotic.search_effect_hint": "Type here",
   "gui.ainychaotic.filter_all": "All",
   "gui.ainychaotic.filter_buffs": "Buffs",
   "gui.ainychaotic.filter_debuffs": "Debuffs",
   "gui.ainychaotic.select_target": "Select Target",
   "gui.ainychaotic.search_target": "Search player or entity...",
+  "gui.ainychaotic.search_target_hint": "Type here",
   "gui.ainychaotic.tab_players": "Players",
   "gui.ainychaotic.tab_entities": "Entities",
+  "gui.ainychaotic.help_main_title": "Help",
+  "gui.ainychaotic.help_main_step_click": "• +/- Left: ±1 | Right: ±10",
+  "gui.ainychaotic.help_main_step_hold": "• Hold +/- to adjust quickly",
+  "gui.ainychaotic.help_main_close": "• Press %s to close",
+  "gui.ainychaotic.help_search_title": "Help",
+  "gui.ainychaotic.help_effect_search_1": "• Search by effect name, ID, or mod",
+  "gui.ainychaotic.help_effect_search_2": "• e.g.: Speed, minecraft:haste",
+  "gui.ainychaotic.help_target_search_1": "• Search by username, entity name, or ID",
+  "gui.ainychaotic.help_target_search_2": "• e.g.: Steve, minecraft:zombie",
+  "gui.ainychaotic.help_search_clear": "• Right-click search to clear",
+  "gui.ainychaotic.help_subscreen_close": "• Press %s to go back",
   "gui.ainychaotic.back": "Back",
 
   "jei.ainychaotic.info.1": "Lets you apply any registered status effect (including modded ones) to players or nearby entities, powered by an internal battery.",
