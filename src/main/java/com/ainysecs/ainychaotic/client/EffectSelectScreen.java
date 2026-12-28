@@ -4,11 +4,11 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.function.Consumer;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -20,20 +20,32 @@ import net.minecraft.world.effect.MobEffectCategory;
 import net.neoforged.fml.ModList;
 
 public class EffectSelectScreen extends Screen {
+    private static final int PANEL_WIDTH = 248;
+    private static final int PANEL_HEIGHT = 216;
     private enum FilterMode { ALL, BUFF, DEBUFF }
     private final Screen parent;
+    private final UiStyle.Theme theme;
     private final Consumer<Holder<MobEffect>> onSelect;
     private final List<Holder.Reference<MobEffect>> allEffects;
+    private final UiStyle.Scrollbar scrollbar = new UiStyle.Scrollbar();
     private FilterMode filterMode = FilterMode.ALL;
-    private EditBox searchBox;
+    private UiStyle.StyledEditBox searchBox;
     private EffectList effectList;
-    private Button allBtn;
-    private Button buffBtn;
-    private Button debuffBtn;
-
+    private UiStyle.StyledButton allBtn;
+    private UiStyle.StyledButton buffBtn;
+    private UiStyle.StyledButton debuffBtn;
+    private UiStyle.StyledButton helpButton;
+    private boolean pendingSearchFocus = false;
+    private int leftPos;
+    private int topPos;
     public EffectSelectScreen(Screen parent, Consumer<Holder<MobEffect>> onSelect) {
+        this(parent, UiStyle.SURVIVAL, onSelect);
+    }
+
+    public EffectSelectScreen(Screen parent, UiStyle.Theme theme, Consumer<Holder<MobEffect>> onSelect) {
         super(Component.translatable("gui.ainychaotic.select_effect"));
         this.parent = parent;
+        this.theme = theme != null ? theme : UiStyle.SURVIVAL;
         this.onSelect = onSelect;
         this.allEffects = BuiltInRegistries.MOB_EFFECT.holders()
                 .sorted(Comparator.comparing(h -> h.value().getDisplayName().getString(), String.CASE_INSENSITIVE_ORDER))
@@ -54,52 +66,66 @@ public class EffectSelectScreen extends Screen {
 
     @Override
     protected void init() {
-        int centerX = this.width / 2;
-
-        this.searchBox = new EditBox(this.font, centerX - 105, 22, 210, 18, Component.translatable("gui.ainychaotic.search_effect"));
-        this.searchBox.setHint(Component.translatable("gui.ainychaotic.search_effect"));
+        this.leftPos = (this.width - PANEL_WIDTH) / 2;
+        this.topPos = (this.height - PANEL_HEIGHT) / 2;
+        int innerX = leftPos + 10;
+        int innerW = PANEL_WIDTH - 20;
+        this.helpButton = new UiStyle.StyledButton(leftPos + PANEL_WIDTH - 22, topPos + 4, 16, 16,
+                Component.literal("?"), b -> {}, this.theme);
+        this.addRenderableWidget(this.helpButton);
+        this.searchBox = new UiStyle.StyledEditBox(this.font, innerX, topPos + 30, innerW, 18,
+                Component.translatable("gui.ainychaotic.search_effect"), this.theme)
+                .setClearOnRightClick(true);
+        this.searchBox.setHint(Component.translatableWithFallback("gui.ainychaotic.search_effect_hint", "ex.: Minecraft"));
         this.searchBox.setResponder(q -> rebuildList());
         this.addRenderableWidget(this.searchBox);
-
-        this.allBtn = Button.builder(Component.translatable("gui.ainychaotic.filter_all"), b -> setFilter(FilterMode.ALL))
-                .bounds(centerX - 105, 44, 68, 16).build();
-        this.buffBtn = Button.builder(Component.translatable("gui.ainychaotic.filter_buffs"), b -> setFilter(FilterMode.BUFF))
-                .bounds(centerX - 34, 44, 68, 16).build();
-        this.debuffBtn = Button.builder(Component.translatable("gui.ainychaotic.filter_debuffs"), b -> setFilter(FilterMode.DEBUFF))
-                .bounds(centerX + 37, 44, 68, 16).build();
-
+        int btnW = (innerW - 6) / 3;
+        this.allBtn = new UiStyle.StyledButton(innerX, topPos + 52, btnW, 16,
+                Component.translatable("gui.ainychaotic.filter_all"), b -> setFilter(FilterMode.ALL), this.theme);
+        this.buffBtn = new UiStyle.StyledButton(innerX + btnW + 3, topPos + 52, btnW, 16,
+                Component.translatable("gui.ainychaotic.filter_buffs"), b -> setFilter(FilterMode.BUFF), this.theme);
+        this.debuffBtn = new UiStyle.StyledButton(innerX + (btnW + 3) * 2, topPos + 52, btnW, 16,
+                Component.translatable("gui.ainychaotic.filter_debuffs"), b -> setFilter(FilterMode.DEBUFF), this.theme);
         this.addRenderableWidget(this.allBtn);
         this.addRenderableWidget(this.buffBtn);
         this.addRenderableWidget(this.debuffBtn);
-
-        this.effectList = new EffectList(this.minecraft, this.width, this.height - 100, 64, 26);
+        int listTop = topPos + 74;
+        int listHeight = PANEL_HEIGHT - 108;
+        this.effectList = new EffectList(this.minecraft, innerW - 6, listHeight, listTop, 26);
+        this.effectList.setX(innerX);
         this.addRenderableWidget(this.effectList);
-
-        this.addRenderableWidget(Button.builder(Component.translatable("gui.ainychaotic.back"), btn -> this.onClose())
-                .bounds(centerX - 60, this.height - 28, 120, 20)
-                .build());
-
+        this.scrollbar.setBounds(leftPos + PANEL_WIDTH - 14, topPos + 75, PANEL_HEIGHT - 110);
+        this.addRenderableWidget(new UiStyle.StyledButton(leftPos + (PANEL_WIDTH - 96) / 2, topPos + PANEL_HEIGHT - 26, 96, 18,
+                Component.translatable("gui.ainychaotic.back"), btn -> this.onClose(), this.theme));
         updateFilterButtons();
         rebuildList();
         this.setInitialFocus(this.searchBox);
+    }
+
+    private void focusSearchBox() {
+        if (this.searchBox != null) {
+            this.setFocused(this.searchBox);
+            this.searchBox.setFocused(true);
+        }
     }
 
     private void setFilter(FilterMode mode) {
         this.filterMode = mode;
         updateFilterButtons();
         rebuildList();
+        this.pendingSearchFocus = true;
+        focusSearchBox();
     }
 
     private void updateFilterButtons() {
-        if (allBtn != null) allBtn.active = (filterMode != FilterMode.ALL);
-        if (buffBtn != null) buffBtn.active = (filterMode != FilterMode.BUFF);
-        if (debuffBtn != null) debuffBtn.active = (filterMode != FilterMode.DEBUFF);
+        if (allBtn != null) allBtn.setActiveTab(filterMode == FilterMode.ALL);
+        if (buffBtn != null) buffBtn.setActiveTab(filterMode == FilterMode.BUFF);
+        if (debuffBtn != null) debuffBtn.setActiveTab(filterMode == FilterMode.DEBUFF);
     }
 
     private void rebuildList() {
         if (this.effectList == null) return;
         String query = searchBox == null ? "" : searchBox.getValue().trim().toLowerCase(Locale.ROOT);
-
         this.effectList.refreshEntries(allEffects.stream()
                 .filter(h -> switch (filterMode) {
                     case ALL -> true;
@@ -117,9 +143,46 @@ public class EffectSelectScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(graphics, mouseX, mouseY, partialTick);
+        UiStyle.drawPanel(graphics, leftPos, topPos, PANEL_WIDTH, PANEL_HEIGHT, this.theme);
+        int innerX = leftPos + 10;
+        int innerW = PANEL_WIDTH - 20;
+        int listTop = topPos + 74;
+        int listHeight = PANEL_HEIGHT - 108;
+        graphics.fill(innerX, listTop, innerX + innerW, listTop + listHeight, this.theme.listBg());
+        graphics.renderOutline(innerX, listTop, innerW, listHeight, this.theme.listBorder());
+    }
+
+    @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
-        graphics.drawCenteredString(this.font, this.title, this.width / 2, 8, 0xC026FF);
+        Component headerTitle = Component.empty()
+                .append(Component.literal("> ").withStyle(s -> s.withColor(this.theme.accent() & 0x00FFFFFF)))
+                .append(this.title);
+        graphics.drawString(this.font, headerTitle, leftPos + 10, topPos + 8, this.theme.titleColor(), false);
+        if (this.effectList != null) {
+            this.scrollbar.render(graphics, mouseX, mouseY,
+                    this.effectList.getScrollAmount(), this.effectList.getMaxScroll(), this.theme);
+        }
+
+        if (this.helpButton != null && this.helpButton.isHovered()) {
+            ChatFormatting titleFmt = this.theme == UiStyle.CREATIVE ? ChatFormatting.AQUA : ChatFormatting.LIGHT_PURPLE;
+            List<Component> helpTips = List.of(
+                    Component.translatableWithFallback("gui.ainychaotic.help_search_title", "Ajuda / Busca")
+                            .withStyle(titleFmt, ChatFormatting.BOLD),
+                    Component.translatableWithFallback("gui.ainychaotic.help_effect_search_1", "• Busque por nome do efeito, ID ou mod")
+                            .withStyle(ChatFormatting.GRAY),
+                    Component.translatableWithFallback("gui.ainychaotic.help_effect_search_2", "• Ex.: Velocidade, minecraft, speed")
+                            .withStyle(ChatFormatting.GRAY),
+                    Component.translatableWithFallback("gui.ainychaotic.help_search_clear", "• Clique direito na busca para limpar")
+                            .withStyle(ChatFormatting.GRAY),
+                    Component.translatableWithFallback("gui.ainychaotic.help_subscreen_close", "• Pressione %s para voltar",
+                                    ModKeyMappings.getCloseKeysLabel())
+                            .withStyle(ChatFormatting.GRAY)
+            );
+            graphics.renderTooltip(this.font, helpTips, Optional.empty(), mouseX, mouseY);
+        }
     }
 
     @Override
@@ -128,12 +191,75 @@ public class EffectSelectScreen extends Screen {
     }
 
     @Override
+    public void removed() {
+        this.scrollbar.stopDragging();
+        super.removed();
+    }
+
+    @Override
     public boolean isPauseScreen() {
         return false;
     }
 
-    private class EffectList extends ObjectSelectionList<EffectList.EffectEntry> {
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (super.keyPressed(keyCode, scanCode, modifiers)) {
+            return true;
+        }
 
+        if (this.searchBox != null && this.searchBox.canConsumeInput()) {
+            return false;
+        }
+
+        if (ModKeyMappings.isCloseScreenKey(keyCode, scanCode)) {
+            this.onClose();
+            return true;
+        }
+
+        return false;
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (this.effectList != null && this.scrollbar.mouseClicked(
+                mouseX, mouseY, button,
+                this.effectList.getScrollAmount(),
+                this.effectList.getMaxScroll(),
+                this.effectList::setScrollAmount)) {
+            return true;
+        }
+
+        this.pendingSearchFocus = false;
+        boolean handled = super.mouseClicked(mouseX, mouseY, button);
+        if (this.pendingSearchFocus) {
+            this.pendingSearchFocus = false;
+            focusSearchBox();
+        } else if (!handled && this.searchBox != null && !this.searchBox.isMouseOver(mouseX, mouseY)) {
+            this.setFocused(null);
+        }
+        return handled;
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (this.effectList != null && this.scrollbar.mouseDragged(
+                mouseY, button,
+                this.effectList.getMaxScroll(),
+                this.effectList::setScrollAmount)) {
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (this.scrollbar.mouseReleased(button)) {
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    private class EffectList extends ObjectSelectionList<EffectList.EffectEntry> {
         public EffectList(Minecraft minecraft, int width, int height, int y, int itemHeight) {
             super(minecraft, width, height, y, itemHeight);
         }
@@ -148,8 +274,19 @@ public class EffectSelectScreen extends Screen {
 
         @Override
         public int getRowWidth() {
-            return 220;
+            return this.width - 8;
         }
+
+        @Override
+        protected int getScrollbarPosition() {
+            return this.getX() + this.width + 1000;
+        }
+
+        @Override
+        protected void renderListBackground(GuiGraphics graphics) {}
+
+        @Override
+        protected void renderListSeparators(GuiGraphics graphics) {}
 
         private class EffectEntry extends ObjectSelectionList.Entry<EffectEntry> {
             private final Holder.Reference<MobEffect> holder;
@@ -165,13 +302,15 @@ public class EffectSelectScreen extends Screen {
             public void render(GuiGraphics graphics, int index, int top, int left, int width, int height,
                                int mouseX, int mouseY, boolean hovering, float partialTick) {
                 if (hovering) {
-                    graphics.fill(left, top, left + width, top + height, 0x44C026FF);
+                    graphics.fill(left, top, left + width, top + height, theme.rowHoverBg());
+                    graphics.renderOutline(left, top, width, height, theme.rowHoverBorder());
+                } else if (index % 2 == 1) {
+                    graphics.fill(left, top, left + width, top + height, 0x0DFFFFFF);
                 }
 
                 TextureAtlasSprite sprite = Minecraft.getInstance().getMobEffectTextures().get(holder);
                 RenderSystem.enableBlend();
-                graphics.blit(left + 4, top + 2, 0, 18, 18, sprite);
-
+                graphics.blit(left + 4, top + 3, 0, 18, 18, sprite);
                 int textColor = switch (holder.value().getCategory()) {
                     case BENEFICIAL -> 0x88FF88;
                     case HARMFUL -> 0xFF7777;
@@ -180,12 +319,11 @@ public class EffectSelectScreen extends Screen {
 
                 int maxTextWidth = width - 34;
                 String effectName = trimToWidth(holder.value().getDisplayName().getString(), maxTextWidth);
-
                 if (modLabel != null) {
-                    graphics.drawString(font, effectName, left + 28, top + 2, textColor, false);
-                    graphics.drawString(font, trimToWidth(modLabel, maxTextWidth), left + 28, top + 12, 0x9999AA, false);
+                    graphics.drawString(font, effectName, left + 28, top + 3, textColor, false);
+                    graphics.drawString(font, trimToWidth(modLabel, maxTextWidth), left + 28, top + 13, 0x9999AA, false);
                 } else {
-                    graphics.drawString(font, effectName, left + 28, top + 7, textColor, false);
+                    graphics.drawString(font, effectName, left + 28, top + 8, textColor, false);
                 }
             }
 

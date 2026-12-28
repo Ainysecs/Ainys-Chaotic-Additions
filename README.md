@@ -1,20 +1,15 @@
-# About the Mod
-**Ainy's Chaotic Additions (ACA)** is a mod focused on unconventional gear, creative mechanics, and risk-reward gameplay.
+## Description
+The ACA mod revolves around the idea of unusual weapons/equipment, additional mechanics, and high-risk high-reward gameplay. Instead of linear upgrades, it focuses on gear with distinct traits and chaotic effects.
 
 > [!NOTE]
 > **Status: Early Alpha**  
 > This project is still in active development. More items, mechanics, and improvements are planned for future updates.
 
 ## Downloads
-You can download the latest `.jar` from **CurseForge** and **GitHub Releases**:
+You can download the latest `.jar` from:
 
 <p align="left">
-  <a href="https://www.curseforge.com/minecraft/mc-mods/ainys-chaotic-additions/">
-    <img src="./.github/assets/curseforge.svg" alt="Download on CurseForge" />
-  </a>
-  <a href="https://github.com/Ainysecs/Ainys-Chaotic-Additions/releases">
-    <img src="./.github/assets/github.svg" alt="Releases on GitHub" />
-  </a>
+  <a href="https://www.curseforge.com/minecraft/mc-mods/ainys-chaotic-additions/"><img src="./.github/assets/curseforge.svg" alt="Download on CurseForge" /></a><a href="https://github.com/Ainysecs/Ainys-Chaotic-Additions/releases"><img src="./.github/assets/github.svg" alt="Releases on GitHub" /></a>
 </p>
 
 ## Installation
@@ -25,11 +20,14 @@ You can download the latest `.jar` from **CurseForge** and **GitHub Releases**:
 ## Issues & Contributions
 Found a bug or have an idea for a chaotic mechanic? Open an [Issue][link-gitissue] or submit a [Pull Request][link-gitprs]!! :3
 
-## License
-See [LICENSE](./LICENSE) for details.
+## License & Credits
+- This repository's code and original files are covered by [LICENSE](./LICENSE).
+- Third-party textures and visual assets are excluded from the repository license and keep their original terms (see [CREDITS.md](./CREDITS.md)).
+- For copyright claims or attribution requests, contact me on [X / Twitter][link-xainy].
 
 <!--
 ===== G U T H I B   (lol) =====
 -->
 [link-gitissue]: https://github.com/Ainysecs/Ainys-Chaotic-Additions/issues
 [link-gitprs]: https://github.com/Ainysecs/Ainys-Chaotic-Additions/pulls
+[link-xainy]: https://x.com/Ainysecs

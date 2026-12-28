@@ -13,20 +13,40 @@ public record ClockBattery(
         long lastUpdateGameTime,
         long overclockEndGameTime,
         int overheatStacks,
-        int instability
+        int instability,
+        boolean frozen
 ) {
+
+    public ClockBattery(
+            int baseCharge,
+            long lastUpdateGameTime,
+            long overclockEndGameTime,
+            int overheatStacks,
+            int instability
+    ) {
+        this(baseCharge, lastUpdateGameTime, overclockEndGameTime, overheatStacks, instability, false);
+    }
 
     public static ClockBattery full() {
         return new ClockBattery(Config.getMaxBattery(), 0L, 0L, 0, 0);
     }
 
+    public static ClockBattery preview(int charge, int overclockSeconds, int overheat, int instability) {
+        long overclockTicks = Math.max(0L, overclockSeconds * 20L);
+        return new ClockBattery(charge, 0L, overclockTicks, overheat, instability, true);
+    }
+
+    private long effectiveTime(long currentGameTime) {
+        return frozen ? 0L : currentGameTime;
+    }
+
     public boolean isOverclocked(long currentGameTime) {
-        return overclockEndGameTime > currentGameTime && instability > 0;
+        return overclockEndGameTime > effectiveTime(currentGameTime) && instability > 0;
     }
 
     public int getOverclockRemainingSeconds(long currentGameTime) {
         if (!isOverclocked(currentGameTime)) return 0;
-        return (int) Math.ceil((overclockEndGameTime - currentGameTime) / 20.0);
+        return (int) Math.ceil((overclockEndGameTime - effectiveTime(currentGameTime)) / 20.0);
     }
 
     public int getEffectiveInstability(long currentGameTime) {
@@ -59,7 +79,7 @@ public record ClockBattery(
         int max = Config.getMaxBattery();
         double charge = Math.clamp(baseCharge, 0, max);
 
-        if (charge >= max || lastUpdateGameTime <= 0L || currentGameTime <= lastUpdateGameTime) {
+        if (frozen || charge >= max || lastUpdateGameTime <= 0L || currentGameTime <= lastUpdateGameTime) {
             return (int) Math.floor(charge);
         }
 
@@ -107,7 +127,8 @@ public record ClockBattery(
             Codec.LONG.optionalFieldOf("last_update", 0L).forGetter(ClockBattery::lastUpdateGameTime),
             Codec.LONG.optionalFieldOf("overclock_end", 0L).forGetter(ClockBattery::overclockEndGameTime),
             Codec.INT.optionalFieldOf("overheat_stacks", 0).forGetter(ClockBattery::overheatStacks),
-            Codec.INT.optionalFieldOf("instability", 0).forGetter(ClockBattery::instability)
+            Codec.INT.optionalFieldOf("instability", 0).forGetter(ClockBattery::instability),
+            Codec.BOOL.optionalFieldOf("frozen", false).forGetter(ClockBattery::frozen)
     ).apply(instance, ClockBattery::new));
 
     public static final StreamCodec<ByteBuf, ClockBattery> STREAM_CODEC = StreamCodec.composite(
@@ -116,6 +137,7 @@ public record ClockBattery(
             ByteBufCodecs.VAR_LONG, ClockBattery::overclockEndGameTime,
             ByteBufCodecs.VAR_INT, ClockBattery::overheatStacks,
             ByteBufCodecs.VAR_INT, ClockBattery::instability,
+            ByteBufCodecs.BOOL, ClockBattery::frozen,
             ClockBattery::new
     );
 }
