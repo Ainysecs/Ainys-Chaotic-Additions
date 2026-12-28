@@ -1,8 +1,9 @@
 package com.ainysecs.ainychaotic.client;
 
+import net.neoforged.neoforge.client.gui.ConfigurationScreen;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import com.ainysecs.ainychaotic.AinyChaotic;
 import com.ainysecs.ainychaotic.item.ChaosClockItem;
-
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.ModContainer;
@@ -19,6 +20,7 @@ public class AinyChaoticClient {
             Minecraft mc = Minecraft.getInstance();
             return mc.level != null ? mc.level.getGameTime() : 0L;
         };
+        container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         NeoForge.EVENT_BUS.addListener(AinyChaoticClient::onClientLogout);
     }
 

@@ -61,8 +61,11 @@ public class Config {
             .comment("Maximum effect duration in seconds allowed by the clock.")
             .defineInRange("maxEffectDuration", 300, 1, 3600);
 
+    public static final ModConfigSpec.BooleanValue ALLOW_OPEN_FROM_INVENTORY = BUILDER
+            .comment("Allow opening the Chaos Clock via hotkey from anywhere in the inventory (not just hands or Curios).")
+            .define("allowOpenFromInventory", false);
+    
     static final ModConfigSpec SPEC = BUILDER.build();
-
     public static int getMaxBattery() { return SPEC.isLoaded() ? MAX_BATTERY.get() : 1000; }
     public static int getPassiveRechargePerSecond() { return SPEC.isLoaded() ? PASSIVE_RECHARGE_PER_SECOND.get() : 10; }
     public static int getOverclockDurationSeconds() { return SPEC.isLoaded() ? OVERCLOCK_DURATION_SECONDS.get() : 600; }
@@ -77,4 +80,5 @@ public class Config {
     public static int getMaxTargetRange() { return SPEC.isLoaded() ? MAX_TARGET_RANGE.get() : 64; }
     public static int getMaxEffectLevel() { return SPEC.isLoaded() ? MAX_EFFECT_LEVEL.get() : 10; }
     public static int getMaxEffectDuration() { return SPEC.isLoaded() ? MAX_EFFECT_DURATION.get() : 300; }
+    public static boolean allowOpenFromInventory() { return SPEC.isLoaded() && ALLOW_OPEN_FROM_INVENTORY.get(); }
 }

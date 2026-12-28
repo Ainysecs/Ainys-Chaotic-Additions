@@ -1,5 +1,6 @@
 package com.ainysecs.ainychaotic.client;
 
+import com.ainysecs.ainychaotic.Config;
 import com.ainysecs.ainychaotic.AinyChaotic;
 import com.ainysecs.ainychaotic.compat.CuriosCompat;
 import com.ainysecs.ainychaotic.item.ChaosClockItem;
@@ -84,7 +85,7 @@ public final class ModKeyMappings {
 
                 CuriosCompat.findFirstUsable(
                         mc.player,
-                        false,
+                        Config.allowOpenFromInventory(),
                         ModItems.CREATIVE_CHAOS_CLOCK.get(),
                         ModItems.CHAOS_CLOCK.get()
                 ).ifPresent(stack -> {

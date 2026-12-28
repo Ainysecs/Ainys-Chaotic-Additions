@@ -621,7 +621,7 @@ public class ChaosClockScreen extends Screen {
         if (mc.player == null) return ItemStack.EMPTY;
         return CuriosCompat.findFirstUsable(
                 mc.player,
-                false,
+                Config.allowOpenFromInventory(),
                 ModItems.CREATIVE_CHAOS_CLOCK.get(),
                 ModItems.CHAOS_CLOCK.get()
         ).orElse(ItemStack.EMPTY);

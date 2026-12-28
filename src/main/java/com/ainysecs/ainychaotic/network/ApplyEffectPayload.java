@@ -459,7 +459,7 @@ public record ApplyEffectPayload(
     private static ItemStack findUsableClock(ServerPlayer player) {
         return CuriosCompat.findFirstUsable(
                 player,
-                false,
+                Config.allowOpenFromInventory(),
                 ModItems.CREATIVE_CHAOS_CLOCK.get(),
                 ModItems.CHAOS_CLOCK.get()
         ).orElse(ItemStack.EMPTY);
