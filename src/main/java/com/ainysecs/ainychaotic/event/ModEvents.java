@@ -1,6 +1,6 @@
 package com.ainysecs.ainychaotic.event;
 
-import com.ainysecs.ainychaotic.Config;
+import com.ainysecs.ainychaotic.config.server.ChaosClockConfig;
 import com.ainysecs.ainychaotic.component.ClockBattery;
 import com.ainysecs.ainychaotic.item.ChaosClockItem;
 import com.ainysecs.ainychaotic.registry.ModItems;
@@ -21,7 +21,7 @@ public class ModEvents {
 
         long now = event.getPlayer() != null ? event.getPlayer().level().getGameTime() : 0L;
         ClockBattery battery = ChaosClockItem.getBattery(left);
-        int max = Config.getMaxBattery();
+        int max = ChaosClockConfig.getMaxBattery();
         int currentCharge = battery.getEffectiveCharge(now);
         int currentHeat = battery.getEffectiveOverheat(now);
         boolean overclocked = battery.isOverclocked(now);
@@ -31,13 +31,12 @@ public class ModEvents {
             if (currentCharge >= max && currentHeat == 0) {
                 return;
             }
-            int restoredCharge = Math.min(max, currentCharge + (max / 2));
+            int rechargeAmount = Math.round(max * (ChaosClockConfig.getAmethystRechargePercent() / 100.0f));
+            int restoredCharge = Math.min(max, currentCharge + rechargeAmount);
             long keepOverclockEnd = overclocked ? battery.overclockEndGameTime() : 0L;
-
             ItemStack output = left.copy();
             ChaosClockItem.setBattery(output, new ClockBattery(restoredCharge, now, keepOverclockEnd, 0, currentChaos));
             int extraRenameCost = applyCustomName(left, output, event.getName());
-
             event.setOutput(output);
             event.setCost(6 + extraRenameCost);
             event.setMaterialCost(1);
@@ -48,7 +47,8 @@ public class ModEvents {
             if (!overclocked && currentChaos <= 0) {
                 return;
             }
-            long nextOverclockEnd = Math.max(now, battery.overclockEndGameTime() - (150L * 20L));
+            long cooldownReductionTicks = ChaosClockConfig.getEchoShardCooldownSeconds() * 20L;
+            long nextOverclockEnd = Math.max(now, battery.overclockEndGameTime() - cooldownReductionTicks);
             int nextChaos = (nextOverclockEnd <= now) ? 0 : Math.max(0, currentChaos - 25);
             if (nextChaos == 0) {
                 nextOverclockEnd = 0L;
@@ -57,7 +57,6 @@ public class ModEvents {
             ItemStack output = left.copy();
             ChaosClockItem.setBattery(output, new ClockBattery(currentCharge, now, nextOverclockEnd, currentHeat, nextChaos));
             int extraRenameCost = applyCustomName(left, output, event.getName());
-
             event.setOutput(output);
             event.setCost(5 + extraRenameCost);
             event.setMaterialCost(1);

@@ -1,6 +1,6 @@
 package com.ainysecs.ainychaotic.component;
 
-import com.ainysecs.ainychaotic.Config;
+import com.ainysecs.ainychaotic.config.server.ChaosClockConfig;
 import com.ainysecs.ainychaotic.item.ChaosClockItem;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -16,7 +16,6 @@ public record ClockBattery(
         int instability,
         boolean frozen
 ) {
-
     public ClockBattery(
             int baseCharge,
             long lastUpdateGameTime,
@@ -28,7 +27,7 @@ public record ClockBattery(
     }
 
     public static ClockBattery full() {
-        return new ClockBattery(Config.getMaxBattery(), 0L, 0L, 0, 0);
+        return new ClockBattery(ChaosClockConfig.getMaxBattery(), 0L, 0L, 0, 0);
     }
 
     public static ClockBattery preview(int charge, int overclockSeconds, int overheat, int instability) {
@@ -61,32 +60,25 @@ public record ClockBattery(
     public float getRechargeMultiplier(long currentGameTime) {
         if (isOverclocked(currentGameTime)) return 0.15f;
         int charge = getEffectiveCharge(currentGameTime);
-        int max = Config.getMaxBattery();
+        int max = ChaosClockConfig.getMaxBattery();
         if (ChaosClockItem.isInRedZone(charge)) return 0.25f;
         if (charge < max / 2) return 0.60f;
         return 1.00f;
     }
 
-    /**
-     * Calcula a carga real no instante currentGameTime
-     * Faixas de velocidade:
-     * - Overclock pós-explosão: 15%
-     * - Zona Vermelha (0% a redZone%): 25%
-     * - Zona Média (redZone% a 50%): 60%
-     * - Zona Ideal (50% a 100%): 100%
-     */
+     // Calcula a carga real no instante currentGameTime
     public int getEffectiveCharge(long currentGameTime) {
-        int max = Config.getMaxBattery();
+        int max = ChaosClockConfig.getMaxBattery();
         double charge = Math.clamp(baseCharge, 0, max);
 
         if (frozen || charge >= max || lastUpdateGameTime <= 0L || currentGameTime <= lastUpdateGameTime) {
             return (int) Math.floor(charge);
         }
 
-        double baseRate = Config.getPassiveRechargePerSecond();
+        double baseRate = ChaosClockConfig.getPassiveRechargePerSecond();
         double remainingSec = (currentGameTime - lastUpdateGameTime) / 20.0;
 
-        // 1. Tempo passado ainda em Overclock
+        // Tempo passado ainda em Overclock
         if (overclockEndGameTime > lastUpdateGameTime) {
             double overclockSec = Math.min(remainingSec, (overclockEndGameTime - lastUpdateGameTime) / 20.0);
             charge = Math.min(max, charge + overclockSec * (baseRate * 0.15));
@@ -96,11 +88,8 @@ public record ClockBattery(
         if (remainingSec <= 0.0 || charge >= max) {
             return (int) Math.floor(charge);
         }
-
-        // 2. Avança pelas 3 faixas de carga
         double redCeiling = ChaosClockItem.getRedZoneCharge();
         double midCeiling = max * 0.5;
-
         double[] state = { charge, remainingSec };
         advanceTier(state, redCeiling, baseRate * 0.25);
         advanceTier(state, midCeiling, baseRate * 0.60);

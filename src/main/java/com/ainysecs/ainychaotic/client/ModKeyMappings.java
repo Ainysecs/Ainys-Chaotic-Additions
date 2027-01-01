@@ -1,6 +1,6 @@
 package com.ainysecs.ainychaotic.client;
 
-import com.ainysecs.ainychaotic.Config;
+import com.ainysecs.ainychaotic.config.server.ChaosClockConfig;
 import com.ainysecs.ainychaotic.AinyChaotic;
 import com.ainysecs.ainychaotic.compat.CuriosCompat;
 import com.ainysecs.ainychaotic.item.ChaosClockItem;
@@ -21,7 +21,6 @@ import org.lwjgl.glfw.GLFW;
 
 public final class ModKeyMappings {
     private ModKeyMappings() {}
-
     public static final Lazy<KeyMapping> OPEN_CLOCK = Lazy.of(() -> new KeyMapping(
             "key.ainychaotic.open_clock",
             KeyConflictContext.IN_GAME,
@@ -29,7 +28,6 @@ public final class ModKeyMappings {
             GLFW.GLFW_KEY_X,
             "key.categories.ainychaotic"
     ));
-
     public static boolean isCloseScreenKey(int keyCode, int scanCode) {
         InputConstants.Key key = InputConstants.getKey(keyCode, scanCode);
         Minecraft mc = Minecraft.getInstance();
@@ -64,7 +62,6 @@ public final class ModKeyMappings {
         }
         return Component.literal("ESC");
     }
-
     @EventBusSubscriber(modid = AinyChaotic.MODID, value = Dist.CLIENT)
     public static final class ModBusEvents {
         @SubscribeEvent
@@ -72,7 +69,6 @@ public final class ModKeyMappings {
             event.register(OPEN_CLOCK.get());
         }
     }
-
     @EventBusSubscriber(modid = AinyChaotic.MODID, value = Dist.CLIENT)
     public static final class GameBusEvents {
         @SubscribeEvent
@@ -85,15 +81,17 @@ public final class ModKeyMappings {
 
                 CuriosCompat.findFirstUsable(
                         mc.player,
-                        Config.allowOpenFromInventory(),
+                        ChaosClockConfig.allowOpenFromInventory(),
                         ModItems.CREATIVE_CHAOS_CLOCK.get(),
                         ModItems.CHAOS_CLOCK.get()
                 ).ifPresent(stack -> {
-                    float pitch = (!ChaosClockItem.isCreativeClock(stack)
-                            && ChaosClockItem.getBattery(stack).isOverclocked(mc.level.getGameTime()))
-                            ? 0.7f
-                            : 1.35f;
-                    mc.player.playSound(SoundEvents.LEVER_CLICK, 0.35f, pitch);
+                    if (ChaosClockConfig.enableClockSounds()) {
+                        float pitch = (!ChaosClockItem.isCreativeClock(stack)
+                                && ChaosClockItem.getBattery(stack).isOverclocked(mc.level.getGameTime()))
+                                ? 0.7f
+                                : 1.35f;
+                        mc.player.playSound(SoundEvents.LEVER_CLICK, 0.35f, pitch);
+                    }
                     mc.setScreen(new ChaosClockScreen());
                 });
             }

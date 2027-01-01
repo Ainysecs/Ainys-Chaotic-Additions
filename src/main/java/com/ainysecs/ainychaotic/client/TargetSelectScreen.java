@@ -1,6 +1,6 @@
 package com.ainysecs.ainychaotic.client;
 
-import com.ainysecs.ainychaotic.Config;
+import com.ainysecs.ainychaotic.config.server.ChaosClockConfig;
 import com.ainysecs.ainychaotic.item.ChaosClockItem;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -73,7 +73,8 @@ public class TargetSelectScreen extends Screen {
         }
 
         if (mc.level != null && mc.player != null) {
-            double range = Config.getMaxTargetRange() > 0 ? Math.min(48.0, Config.getMaxTargetRange()) : 48.0;
+            int maxRange = ChaosClockConfig.getMaxTargetRange();
+            double range = maxRange > 0 ? Math.min(48.0, maxRange) : 48.0;
             this.nearbyEntities = new ArrayList<>(mc.level.getEntitiesOfClass(
                     Mob.class,
                     mc.player.getBoundingBox().inflate(range),

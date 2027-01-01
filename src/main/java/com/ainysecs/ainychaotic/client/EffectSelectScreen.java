@@ -1,5 +1,6 @@
 package com.ainysecs.ainychaotic.client;
 
+import com.ainysecs.ainychaotic.config.server.ChaosClockConfig;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.Comparator;
 import java.util.List;
@@ -48,6 +49,8 @@ public class EffectSelectScreen extends Screen {
         this.theme = theme != null ? theme : UiStyle.SURVIVAL;
         this.onSelect = onSelect;
         this.allEffects = BuiltInRegistries.MOB_EFFECT.holders()
+                .filter(h -> !ChaosClockConfig.isVanillaOnly()
+                        || "minecraft".equals(h.key().location().getNamespace()))
                 .sorted(Comparator.comparing(h -> h.value().getDisplayName().getString(), String.CASE_INSENSITIVE_ORDER))
                 .toList();
     }
@@ -291,7 +294,6 @@ public class EffectSelectScreen extends Screen {
         private class EffectEntry extends ObjectSelectionList.Entry<EffectEntry> {
             private final Holder.Reference<MobEffect> holder;
             private final String modLabel;
-
             public EffectEntry(Holder.Reference<MobEffect> holder) {
                 this.holder = holder;
                 String namespace = holder.key().location().getNamespace();

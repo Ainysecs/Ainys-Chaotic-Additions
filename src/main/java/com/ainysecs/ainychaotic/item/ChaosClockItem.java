@@ -2,7 +2,7 @@ package com.ainysecs.ainychaotic.item;
 
 import java.util.List;
 import java.util.function.LongSupplier;
-import com.ainysecs.ainychaotic.Config;
+import com.ainysecs.ainychaotic.config.server.ChaosClockConfig;
 import com.ainysecs.ainychaotic.component.ClockBattery;
 import com.ainysecs.ainychaotic.registry.ModDataComponents;
 import net.minecraft.ChatFormatting;
@@ -28,7 +28,6 @@ public class ChaosClockItem extends Item {
     public static Runnable openScreenAction = () -> {};
     public static LongSupplier clientGameTimeSupplier = () -> 0L;
     private final boolean creative;
-
     public ChaosClockItem(Properties properties) {
         this(properties, false);
     }
@@ -59,7 +58,7 @@ public class ChaosClockItem extends Item {
     }
 
     public static int getRedZoneCharge() {
-        return Math.round(Config.getMaxBattery() * (Config.getRedZonePercent() / 100.0f));
+        return Math.round(ChaosClockConfig.getMaxBattery() * (ChaosClockConfig.getRedZonePercent() / 100.0f));
     }
 
     public static boolean isInRedZone(int charge) {
@@ -77,10 +76,10 @@ public class ChaosClockItem extends Item {
         int safeSeconds = Math.max(1, durationSeconds);
         int rawCost;
         if (effect.isInstantenous()) {
-            rawCost = Config.getInstantBaseCost() + (safeLevel * Config.getCostPerLevel());
+            rawCost = ChaosClockConfig.getInstantBaseCost() + (safeLevel * ChaosClockConfig.getCostPerLevel());
         } else {
-            int durationCost = safeSeconds * Config.getCostPerSecond();
-            int levelCost = safeLevel * Config.getCostPerLevel();
+            int durationCost = safeSeconds * ChaosClockConfig.getCostPerSecond();
+            int levelCost = safeLevel * ChaosClockConfig.getCostPerLevel();
             rawCost = Math.round((durationCost + levelCost) * (1.0f + (safeLevel - 1) * 0.25f));
         }
         if (instability > 0) {
@@ -116,8 +115,10 @@ public class ChaosClockItem extends Item {
             serverLevel.sendParticles(ParticleTypes.FLAME,
                     entity.getX(), entity.getY() + 1.0, entity.getZ(),
                     2, 0.2, 0.15, 0.2, 0.01);
-            level.playSound(null, entity.blockPosition(),
-                    SoundEvents.LEVER_CLICK, SoundSource.PLAYERS, 0.22f, 1.4f + heat * 0.25f);
+            if (ChaosClockConfig.enableClockSounds()) {
+                level.playSound(null, entity.blockPosition(),
+                        SoundEvents.LEVER_CLICK, SoundSource.PLAYERS, 0.22f, 1.4f + heat * 0.25f);
+            }
         } else if (overclocked && level.random.nextFloat() < 0.45f) {
             serverLevel.sendParticles(ParticleTypes.WITCH,
                     entity.getX(), entity.getY() + 1.0, entity.getZ(),
@@ -138,7 +139,7 @@ public class ChaosClockItem extends Item {
 
         if (level.isClientSide) {
             openScreenAction.run();
-        } else {
+        } else if (ChaosClockConfig.enableClockSounds()) {
             float pitch = (!this.creative && getBattery(stack).isOverclocked(level.getGameTime())) ? 0.7f : 1.35f;
             level.playSound(null, player.blockPosition(),
                     SoundEvents.LEVER_CLICK, SoundSource.PLAYERS, 0.35f, pitch);
@@ -168,14 +169,14 @@ public class ChaosClockItem extends Item {
         }
         long now = clientGameTimeSupplier.getAsLong();
         ClockBattery battery = getBattery(stack);
-        return battery.isOverclocked(now) || battery.getEffectiveCharge(now) < Config.getMaxBattery();
+        return battery.isOverclocked(now) || battery.getEffectiveCharge(now) < ChaosClockConfig.getMaxBattery();
     }
 
     @Override
     public int getBarWidth(ItemStack stack) {
         long now = clientGameTimeSupplier.getAsLong();
         ClockBattery battery = getBattery(stack);
-        float ratio = (float) battery.getEffectiveCharge(now) / Math.max(1, Config.getMaxBattery());
+        float ratio = (float) battery.getEffectiveCharge(now) / Math.max(1, ChaosClockConfig.getMaxBattery());
         return Math.round(Mth.clamp(ratio, 0.0f, 1.0f) * 13.0f);
     }
 
@@ -186,7 +187,7 @@ public class ChaosClockItem extends Item {
         int charge = battery.getEffectiveCharge(now);
         if (battery.isOverclocked(now)) return 0xD946EF;
         if (isInRedZone(charge) || battery.getEffectiveOverheat(now) > 0) return 0xFF3322;
-        float ratio = (float) charge / Math.max(1, Config.getMaxBattery());
+        float ratio = (float) charge / Math.max(1, ChaosClockConfig.getMaxBattery());
         return ratio > 0.5f ? 0x39FF14 : 0xFFD000;
     }
 
@@ -202,17 +203,16 @@ public class ChaosClockItem extends Item {
 
         long now = context.level() != null ? context.level().getGameTime() : clientGameTimeSupplier.getAsLong();
         ClockBattery battery = getBattery(stack);
-        int max = Config.getMaxBattery();
+        int max = ChaosClockConfig.getMaxBattery();
         int charge = battery.getEffectiveCharge(now);
         int heat = battery.getEffectiveOverheat(now);
         int pct = Math.round((charge * 100.0f) / Math.max(1, max));
-
         ChatFormatting batColor = isInRedZone(charge) ? ChatFormatting.RED
                 : (pct <= 50 ? ChatFormatting.GOLD : ChatFormatting.GREEN);
         tooltip.add(Component.translatable("tooltip.ainychaotic.battery", pct, charge, max).withStyle(batColor));
 
         if (heat > 0) {
-            tooltip.add(Component.translatable("tooltip.ainychaotic.overheated", heat, Config.getMaxOverheatUses())
+            tooltip.add(Component.translatable("tooltip.ainychaotic.overheated", heat, ChaosClockConfig.getMaxOverheatUses())
                     .withStyle(ChatFormatting.RED));
         }
 

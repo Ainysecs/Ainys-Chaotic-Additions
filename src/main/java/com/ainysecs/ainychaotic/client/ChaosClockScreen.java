@@ -1,6 +1,6 @@
 package com.ainysecs.ainychaotic.client;
 
-import com.ainysecs.ainychaotic.Config;
+import com.ainysecs.ainychaotic.config.server.ChaosClockConfig;
 import com.ainysecs.ainychaotic.compat.CuriosCompat;
 import com.ainysecs.ainychaotic.component.ClockBattery;
 import com.ainysecs.ainychaotic.item.ChaosClockItem;
@@ -75,6 +75,10 @@ public class ChaosClockScreen extends Screen {
 
     public ChaosClockScreen() {
         super(Component.translatable("item.ainychaotic.chaos_clock"));
+        if (savedEffect != null && ChaosClockConfig.isVanillaOnly()
+                && savedEffect.unwrapKey().map(k -> !"minecraft".equals(k.location().getNamespace())).orElse(false)) {
+            savedEffect = null;
+        }
         this.selectedEffect = savedEffect;
         this.levelText = savedLevelText;
         this.durationText = savedDurationText;
@@ -90,7 +94,6 @@ public class ChaosClockScreen extends Screen {
                 return;
             }
         }
-
         if (savedIsPlayerTarget && savedTargetPlayerUuid != null && mc.getConnection() != null
                 && mc.getConnection().getPlayerInfo(savedTargetPlayerUuid) != null) {
             this.isPlayerTarget = true;
@@ -122,11 +125,9 @@ public class ChaosClockScreen extends Screen {
         this.leftPos = (this.width - PANEL_WIDTH) / 2;
         this.topPos = (this.height - PANEL_HEIGHT) / 2;
         UiStyle.Theme theme = getCurrentTheme();
-
         this.helpButton = new UiStyle.StyledButton(leftPos + PANEL_WIDTH - 22, topPos + 4, 16, 16,
                 Component.literal("?"), b -> {}, theme);
         this.addRenderableWidget(this.helpButton);
-
         this.effectSlotBtn = new SlotButton(
                 leftPos + 20, topPos + 30, 46, 46, theme,
                 () -> Minecraft.getInstance().setScreen(new EffectSelectScreen(this, getCurrentTheme(), effect -> {
@@ -144,7 +145,6 @@ public class ChaosClockScreen extends Screen {
                 }
         );
         this.addRenderableWidget(this.effectSlotBtn);
-
         this.targetSlotBtn = new SlotButton(
                 leftPos + 110, topPos + 30, 46, 46, theme,
                 () -> Minecraft.getInstance().setScreen(new TargetSelectScreen(this, getCurrentTheme(), (isPlayer, uuid, entityId, name) -> {
@@ -194,7 +194,6 @@ public class ChaosClockScreen extends Screen {
                 }
         );
         this.addRenderableWidget(this.targetSlotBtn);
-
         this.decLevelBtn = new UiStyle.StyledStepButton(leftPos + 74, topPos + 98, 16, 16, Component.literal("-"), -1, -10, this::adjustLevel, theme);
         this.addRenderableWidget(this.decLevelBtn);
         this.levelBox = new UiStyle.StyledEditBox(this.font, leftPos + 92, topPos + 98, 46, 16, Component.translatable("gui.ainychaotic.level"), theme);
@@ -241,14 +240,14 @@ public class ChaosClockScreen extends Screen {
     }
 
     private void adjustLevel(int delta) {
-        int next = Math.clamp(parsePositiveInt(levelText, 1) + delta, 1, Config.getMaxEffectLevel());
+        int next = Math.clamp(parsePositiveInt(levelText, 1) + delta, 1, ChaosClockConfig.getMaxEffectLevel());
         this.levelText = String.valueOf(next);
         savedLevelText = this.levelText;
         if (this.levelBox != null) this.levelBox.setValue(this.levelText);
     }
 
     private void adjustDuration(int delta) {
-        int next = Math.clamp(parsePositiveInt(durationText, 15) + delta, 1, Config.getMaxEffectDuration());
+        int next = Math.clamp(parsePositiveInt(durationText, 15) + delta, 1, ChaosClockConfig.getMaxEffectDuration());
         this.durationText = String.valueOf(next);
         savedDurationText = this.durationText;
         if (this.durationBox != null) this.durationBox.setValue(this.durationText);
@@ -258,8 +257,8 @@ public class ChaosClockScreen extends Screen {
         if (selectedEffect == null) return;
         var keyOpt = selectedEffect.unwrapKey();
         if (keyOpt.isEmpty()) return;
-        int level = Math.clamp(parsePositiveInt(levelText, 1), 1, Config.getMaxEffectLevel());
-        int duration = Math.clamp(parsePositiveInt(durationText, 1), 1, Config.getMaxEffectDuration());
+        int level = Math.clamp(parsePositiveInt(levelText, 1), 1, ChaosClockConfig.getMaxEffectLevel());
+        int duration = Math.clamp(parsePositiveInt(durationText, 1), 1, ChaosClockConfig.getMaxEffectDuration());
         PacketDistributor.sendToServer(new ApplyEffectPayload(
                 keyOpt.get().location(),
                 isPlayerTarget,
@@ -342,7 +341,7 @@ public class ChaosClockScreen extends Screen {
         int heat = battery.getEffectiveOverheat(t);
         int chaos = battery.getEffectiveInstability(t);
         boolean overclocked = battery.isOverclocked(t);
-        int max = Config.getMaxBattery();
+        int max = ChaosClockConfig.getMaxBattery();
         int cost = getCurrentCost(chaos);
         if (cost > max) {
             applyButton.active = false;
@@ -353,7 +352,7 @@ public class ChaosClockScreen extends Screen {
 
         applyButton.active = true;
         int remaining = charge - cost;
-        if (remaining <= 0 || (ChaosClockItem.isInRedZone(remaining) && heat + 1 >= Config.getMaxOverheatUses())) {
+        if (remaining <= 0 || (ChaosClockItem.isInRedZone(remaining) && heat + 1 >= ChaosClockConfig.getMaxOverheatUses())) {
             applyButton.setMessage(Component.translatable("gui.ainychaotic.apply_explode").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
             applyButton.setColors(0xCC3A1214, 0xFFFF2B2B);
         } else if (ChaosClockItem.isInRedZone(remaining)) {
@@ -405,7 +404,6 @@ public class ChaosClockScreen extends Screen {
         int heat = isCreative ? 0 : battery.getEffectiveOverheat(t);
         int chaos = isCreative ? 0 : battery.getEffectiveInstability(t);
         boolean overclocked = !isCreative && battery.isOverclocked(t);
-
         Component titleComp;
         if (overclocked) {
             titleComp = Component.empty()
@@ -438,11 +436,11 @@ public class ChaosClockScreen extends Screen {
 
         if (heat > 0) {
             graphics.drawCenteredString(this.font,
-                    Component.translatable("gui.ainychaotic.heat_status", heat, Config.getMaxOverheatUses()),
+                    Component.translatable("gui.ainychaotic.heat_status", heat, ChaosClockConfig.getMaxOverheatUses()),
                     leftPos + 88, topPos + 140, 0xFF5533);
         }
 
-        int max = Math.max(1, Config.getMaxBattery());
+        int max = Math.max(1, ChaosClockConfig.getMaxBattery());
         int pct = Math.round((charge * 100.0f) / max);
         if (isCreative) {
             graphics.drawCenteredString(this.font, "∞", leftPos + 206, topPos + 164, 0x00E5FF);
@@ -489,7 +487,7 @@ public class ChaosClockScreen extends Screen {
                 int ratePct = Math.round(battery.getRechargeMultiplier(t) * 100.0f);
                 tips.add(Component.translatable("gui.ainychaotic.tip_recharge_rate", ratePct)
                         .withStyle(ratePct < 50 ? ChatFormatting.RED : ChatFormatting.YELLOW));
-                tips.add(Component.translatable("gui.ainychaotic.tip_red_zone", Config.getRedZonePercent(), ChaosClockItem.getRedZoneCharge())
+                tips.add(Component.translatable("gui.ainychaotic.tip_red_zone", ChaosClockConfig.getRedZonePercent(), ChaosClockItem.getRedZoneCharge())
                         .withStyle(ChatFormatting.RED));
                 if (selectedEffect != null) {
                     int cost = getCurrentCost(chaos);
@@ -498,7 +496,7 @@ public class ChaosClockScreen extends Screen {
                             .withStyle(ChatFormatting.LIGHT_PURPLE));
                 }
                 if (heat > 0) {
-                    tips.add(Component.translatable("gui.ainychaotic.tip_heat", heat, Config.getMaxOverheatUses())
+                    tips.add(Component.translatable("gui.ainychaotic.tip_heat", heat, ChaosClockConfig.getMaxOverheatUses())
                             .withStyle(ChatFormatting.GOLD));
                 }
                 if (overclocked) {
@@ -516,11 +514,9 @@ public class ChaosClockScreen extends Screen {
         int barY = topPos + 42;
         int barW = 36;
         int barH = 114;
-
         graphics.fill(barX + 10, barY - 5, barX + barW - 10, barY - 2, theme.btnBorder());
         graphics.fill(barX - 2, barY - 2, barX + barW + 2, barY + barH + 2, theme.headerGradTop());
         graphics.fill(barX, barY, barX + barW, barY + barH, theme.inputBg());
-
         int segments = 10;
         int gap = 2;
         int totalGap = gap * (segments - 1);
@@ -539,16 +535,14 @@ public class ChaosClockScreen extends Screen {
             return;
         }
 
-        int redZoneH = Math.round(barH * (Config.getRedZonePercent() / 100.0f));
+        int redZoneH = Math.round(barH * (ChaosClockConfig.getRedZonePercent() / 100.0f));
         int redLineY = barY + (barH - redZoneH);
         graphics.fill(barX, redLineY, barX + barW, barY + barH, 0x26FF1111);
-
-        int max = Math.max(1, Config.getMaxBattery());
+        int max = Math.max(1, ChaosClockConfig.getMaxBattery());
         int charge = battery.getEffectiveCharge(t);
         int chaos = battery.getEffectiveInstability(t);
         float chargeRatio = Math.clamp((float) charge / max, 0.0f, 1.0f);
         int filledSegments = Math.round(chargeRatio * segments);
-
         int baseColor;
         if (ChaosClockItem.isInRedZone(charge)) {
             baseColor = pulse ? 0xFFFF3333 : 0xFFCC1111;
@@ -596,8 +590,8 @@ public class ChaosClockScreen extends Screen {
         if (selectedEffect == null) return 0;
         return ChaosClockItem.calculateCost(
                 selectedEffect.value(),
-                Math.clamp(parsePositiveInt(levelText, 1), 1, Config.getMaxEffectLevel()),
-                Math.clamp(parsePositiveInt(durationText, 1), 1, Config.getMaxEffectDuration()),
+                Math.clamp(parsePositiveInt(levelText, 1), 1, ChaosClockConfig.getMaxEffectLevel()),
+                Math.clamp(parsePositiveInt(durationText, 1), 1, ChaosClockConfig.getMaxEffectDuration()),
                 chaos
         );
     }
@@ -621,7 +615,7 @@ public class ChaosClockScreen extends Screen {
         if (mc.player == null) return ItemStack.EMPTY;
         return CuriosCompat.findFirstUsable(
                 mc.player,
-                Config.allowOpenFromInventory(),
+                ChaosClockConfig.allowOpenFromInventory(),
                 ModItems.CREATIVE_CHAOS_CLOCK.get(),
                 ModItems.CHAOS_CLOCK.get()
         ).orElse(ItemStack.EMPTY);
@@ -669,7 +663,6 @@ public class ChaosClockScreen extends Screen {
         private UiStyle.Theme theme;
         private final Runnable onPressAction;
         private final BiConsumer<GuiGraphics, SlotButton> iconRenderer;
-
         public SlotButton(int x, int y, int w, int h, UiStyle.Theme theme, Runnable onPressAction, BiConsumer<GuiGraphics, SlotButton> iconRenderer) {
             super(x, y, w, h, Component.empty());
             this.theme = theme;

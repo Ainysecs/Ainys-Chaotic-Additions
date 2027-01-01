@@ -2,7 +2,7 @@ package com.ainysecs.ainychaotic.compat;
 
 import java.util.List;
 import com.ainysecs.ainychaotic.AinyChaotic;
-import com.ainysecs.ainychaotic.Config;
+import com.ainysecs.ainychaotic.config.server.ChaosClockConfig;
 import com.ainysecs.ainychaotic.component.ClockBattery;
 import com.ainysecs.ainychaotic.item.ChaosClockItem;
 import com.ainysecs.ainychaotic.registry.ModItems;
@@ -39,7 +39,6 @@ public class AinyChaoticJeiPlugin implements IModPlugin {
                 Component.translatable("jei.ainychaotic.info.3"),
                 Component.translatable("jei.ainychaotic.info.4")
         );
-
         ItemStack creativeClock = new ItemStack(ModItems.CREATIVE_CHAOS_CLOCK.get());
         registration.addIngredientInfo(
                 creativeClock,
@@ -49,27 +48,25 @@ public class AinyChaoticJeiPlugin implements IModPlugin {
         );
 
         IVanillaRecipeFactory factory = registration.getVanillaRecipeFactory();
-        int max = Config.getMaxBattery();
-
+        int max = ChaosClockConfig.getMaxBattery();
+        int echoRecharge = Math.min(max, Math.round(max * (ChaosClockConfig.getAmethystRechargePercent() / 100.0f)));
         ItemStack lowBatteryClock = fullClock.copy();
         ChaosClockItem.setBattery(lowBatteryClock, ClockBattery.preview(0, 0, 1, 0));
         ItemStack rechargedClock = fullClock.copy();
-        ChaosClockItem.setBattery(rechargedClock, ClockBattery.preview(max / 2, 0, 0, 0));
+        ChaosClockItem.setBattery(rechargedClock, ClockBattery.preview(echoRecharge, 0, 0, 0));
         IJeiAnvilRecipe echoRepair = factory.createAnvilRecipe(
                 lowBatteryClock,
                 List.of(new ItemStack(Items.ECHO_SHARD)),
                 List.of(rechargedClock),
                 ResourceLocation.fromNamespaceAndPath(AinyChaotic.MODID, "anvil_echo_repair")
         );
-
-        int overclockSec = Config.getOverclockDurationSeconds();
-        int chaos = Config.getInstabilityPerExplosion();
-        int nextSec = Math.max(0, overclockSec - 150);
+        int overclockSec = ChaosClockConfig.getOverclockDurationSeconds();
+        int chaos = ChaosClockConfig.getInstabilityPerExplosion();
+        int nextSec = Math.max(0, overclockSec - ChaosClockConfig.getEchoShardCooldownSeconds());
         int nextChaos = nextSec == 0 ? 0 : Math.max(0, chaos - 25);
         if (nextChaos == 0) {
             nextSec = 0;
         }
-
         ItemStack overclockedClock = fullClock.copy();
         ChaosClockItem.setBattery(overclockedClock, ClockBattery.preview(max / 4, overclockSec, 0, chaos));
         ItemStack reducedClock = fullClock.copy();

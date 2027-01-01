@@ -1,5 +1,6 @@
 package com.ainysecs.ainychaotic;
 
+import com.ainysecs.ainychaotic.config.server.ChaosClockConfig;
 import com.ainysecs.ainychaotic.compat.CuriosCompat;
 import com.ainysecs.ainychaotic.event.ModEvents;
 import com.ainysecs.ainychaotic.network.ModNetworking;
@@ -44,6 +45,6 @@ public class AinyChaotic {
         modEventBus.addListener(ModNetworking::register);
         CuriosCompat.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(ModEvents::onAnvilUpdate);
-        modContainer.registerConfig(ModConfig.Type.SERVER, Config.SPEC);
+        modContainer.registerConfig(ModConfig.Type.SERVER, ChaosClockConfig.SPEC, "ainychaotic/server/chaos_clock.toml");
     }
 }
