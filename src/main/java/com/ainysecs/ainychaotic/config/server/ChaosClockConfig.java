@@ -97,7 +97,7 @@ public class ChaosClockConfig {
 
         OVERHEAT_DAMAGE = builder
                 .comment("True damage dealt per use in the Red Zone (0.0 disables burn damage).")
-                .defineInRange("overheatDamage", 5.0, 0.0, 100.0);
+                .defineInRange("overheatDamage", 2.5, 0.0, 100.0);
 
         OVERCLOCK_DURATION_SECONDS = builder
                 .comment("Duration in seconds of the Post-Explosion Overclock state (0 disables Overclock).")
@@ -201,7 +201,7 @@ public class ChaosClockConfig {
     // overclock
     public static int getRedZonePercent() { return SPEC.isLoaded() ? RED_ZONE_PERCENT.get() : 25; }
     public static int getMaxOverheatUses() { return SPEC.isLoaded() ? MAX_OVERHEAT_USES.get() : 3; }
-    public static float getOverheatDamage() { return SPEC.isLoaded() ? OVERHEAT_DAMAGE.get().floatValue() : 5.0f; }
+    public static float getOverheatDamage() { return SPEC.isLoaded() ? OVERHEAT_DAMAGE.get().floatValue() : 2.5f; }
     public static int getOverclockDurationSeconds() { return SPEC.isLoaded() ? OVERCLOCK_DURATION_SECONDS.get() : 600; }
     public static int getInstabilityPerExplosion() { return SPEC.isLoaded() ? INSTABILITY_PER_EXPLOSION.get() : 35; }
     public static float getExplosionRadius() { return SPEC.isLoaded() ? EXPLOSION_RADIUS.get().floatValue() : 2.0f; }
