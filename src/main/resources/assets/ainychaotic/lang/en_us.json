@@ -74,7 +74,16 @@
   "ainychaotic.configuration.general.tooltip": "General access and utility settings.",
   "ainychaotic.configuration.allowOpenFromInventory": "Allow Open from Inventory",
   "ainychaotic.configuration.allowOpenFromInventory.tooltip": "Allow opening the Chaos Clock via hotkey from anywhere in the inventory (not just hands or Curios).",
+  "ainychaotic.configuration.overheatDamage": "Overheat Base Damage",
+  "ainychaotic.configuration.overheatDamage.tooltip": "Base true damage dealt per use in the Red Zone (scales with heat; 0.0 disables burn damage).",
+  "ainychaotic.configuration.castCooldownSeconds": "Cast Cooldown (s)",
+  "ainychaotic.configuration.castCooldownSeconds.tooltip": "Cooldown in seconds between Chaos Clock casts (0 disables cooldown).",
+  "ainychaotic.configuration.effectBlacklist": "Effect Blacklist",
+  "ainychaotic.configuration.effectBlacklist.tooltip": "List of effect IDs blocked from being used by the Chaos Clock (e.g., minecraft:instant_damage).",
 
+  "message.ainychaotic.effect_blacklisted": "This effect is blocked by server config.",
+  "message.ainychaotic.on_cooldown": "Chaos Clock is on cooldown.",
+  
   "key.categories.ainychaotic": "Ainy's Chaotic Additions",
   "key.ainychaotic.open_clock": "Open Chaos Clock",
 

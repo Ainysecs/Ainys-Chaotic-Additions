@@ -74,7 +74,16 @@
   "ainychaotic.configuration.general.tooltip": "Configurações gerais de acesso e utilidade.",
   "ainychaotic.configuration.allowOpenFromInventory": "Abrir do Inventário",
   "ainychaotic.configuration.allowOpenFromInventory.tooltip": "Permite abrir o Relógio do Caos pelo atalho de qualquer lugar do inventário (não apenas das mãos ou Curios).",
+  "ainychaotic.configuration.overheatDamage": "Dano Base de Superaquecimento",
+  "ainychaotic.configuration.overheatDamage.tooltip": "Dano verdadeiro base por uso na Zona Vermelha (escala com o estresse; 0.0 desativa queimaduras).",
+  "ainychaotic.configuration.castCooldownSeconds": "Cooldown entre Usos (s)",
+  "ainychaotic.configuration.castCooldownSeconds.tooltip": "Tempo de recarga em segundos entre usos do Relógio do Caos (0 desativa).",
+  "ainychaotic.configuration.effectBlacklist": "Lista Negra de Efeitos",
+  "ainychaotic.configuration.effectBlacklist.tooltip": "Lista de IDs de efeitos bloqueados no Relógio do Caos (ex.: minecraft:instant_damage).",
 
+  "message.ainychaotic.effect_blacklisted": "Este efeito está bloqueado pela config do servidor.",
+  "message.ainychaotic.on_cooldown": "O Relógio do Caos está em cooldown.",
+  
   "key.categories.ainychaotic": "Ainy's Chaotic Additions",
   "key.ainychaotic.open_clock": "Abrir Relógio do Caos",
 

@@ -92,13 +92,20 @@ public record ApplyEffectPayload(
             ItemStack clockStack = findUsableClock(sender);
             if (clockStack.isEmpty()) return;
 
+            ServerLevel serverLevel = sender.serverLevel();
             boolean isCreative = ChaosClockItem.isCreativeClock(clockStack);
-            if (!isCreative && sender.getCooldowns().isOnCooldown(clockStack.getItem())) return;
+            if (!isCreative && sender.getCooldowns().isOnCooldown(clockStack.getItem())) {
+                if (ChaosClockConfig.getCastCooldownSeconds() > 0) {
+                    sender.displayClientMessage(
+                            Component.translatable("message.ainychaotic.on_cooldown").withStyle(ChatFormatting.YELLOW), true);
+                    playClockSound(serverLevel, sender.blockPosition(), SoundEvents.BEACON_DEACTIVATE, 0.45f, 1.1f);
+                }
+                return;
+            }
 
             Optional<Holder.Reference<MobEffect>> effectOpt = BuiltInRegistries.MOB_EFFECT.getHolder(payload.effectId());
             if (effectOpt.isEmpty()) return;
 
-            ServerLevel serverLevel = sender.serverLevel();
             long now = serverLevel.getGameTime();
             var server = sender.getServer();
             if (server == null) return;
@@ -110,7 +117,14 @@ public record ApplyEffectPayload(
                 return;
             }
 
-            // --- 1. VALIDAÇÃO DO ALVO ---
+            if (ChaosClockConfig.isEffectBlacklisted(payload.effectId())) {
+                sender.displayClientMessage(
+                        Component.translatable("message.ainychaotic.effect_blacklisted").withStyle(ChatFormatting.RED), true);
+                playClockSound(serverLevel, sender.blockPosition(), SoundEvents.BEACON_DEACTIVATE, 0.5f, 0.8f);
+                return;
+            }
+
+            // 1. VALIDAÇÃO DO ALVO
             LivingEntity requestedTarget = null;
             if (payload.isPlayerTarget()) {
                 ServerPlayer targetPlayer = server.getPlayerList().getPlayer(payload.targetPlayerUuid());
@@ -189,12 +203,13 @@ public record ApplyEffectPayload(
                     return;
                 }
 
-                sender.getCooldowns().addCooldown(clockStack.getItem(), 10);
+                int cooldownTicks = Math.max(10, ChaosClockConfig.getCastCooldownSeconds() * 20);
+                sender.getCooldowns().addCooldown(clockStack.getItem(), cooldownTicks);
             }
 
             RandomSource random = serverLevel.random;
 
-            // --- 3. ESTADO OVERCLOCK ---
+            // 3. ESTADO OVERCLOCK
             boolean chaosTriggered = false;
             boolean bonusTriggered = false;
             int bonusLevels = 0;
@@ -217,6 +232,7 @@ public record ApplyEffectPayload(
                         List<Holder.Reference<MobEffect>> allEffects = BuiltInRegistries.MOB_EFFECT.holders()
                                 .filter(h -> !ChaosClockConfig.isVanillaOnly()
                                         || "minecraft".equals(h.key().location().getNamespace()))
+                                .filter(h -> !ChaosClockConfig.isEffectBlacklisted(h.key().location()))
                                 .toList();
                         if (!allEffects.isEmpty()) {
                             finalEffect = allEffects.get(random.nextInt(allEffects.size()));
@@ -303,9 +319,12 @@ public record ApplyEffectPayload(
                     return;
                 }
 
-                float burnDamage = 3.0f * nextHeat;
-                sender.hurt(createChaosOverheatSource(serverLevel), burnDamage);
-                sender.igniteForSeconds(2.0f * nextHeat);
+                float baseOverheatDmg = ChaosClockConfig.getOverheatDamage();
+                if (baseOverheatDmg > 0.0f) {
+                    float burnDamage = baseOverheatDmg * nextHeat;
+                    sender.hurt(createChaosOverheatSource(serverLevel), burnDamage);
+                    sender.igniteForSeconds(2.0f * nextHeat);
+                }
 
                 serverLevel.sendParticles(ParticleTypes.FLAME,
                         sender.getX(), sender.getY() + 1.0, sender.getZ(),
@@ -369,7 +388,10 @@ public record ApplyEffectPayload(
             RandomSource random
     ) {
         // 1. Dano verdadeiro (Ola novamente, Amphoreus!)
-        sender.hurt(createChaosOverheatSource(level), 6.0f);
+        float baseOverheatDmg = ChaosClockConfig.getOverheatDamage();
+        if (baseOverheatDmg > 0.0f) {
+            sender.hurt(createChaosOverheatSource(level), baseOverheatDmg * 2.0f);
+        }
 
         float radius = ChaosClockConfig.getExplosionRadius();
         boolean causesFire = ChaosClockConfig.doesExplosionCauseFire();
@@ -405,6 +427,7 @@ public record ApplyEffectPayload(
                 .filter(h -> h.value().getCategory() == MobEffectCategory.HARMFUL)
                 .filter(h -> !ChaosClockConfig.isVanillaOnly()
                         || "minecraft".equals(h.key().location().getNamespace()))
+                .filter(h -> !ChaosClockConfig.isEffectBlacklisted(h.key().location()))
                 .toList();
 
         Component debuffName = Component.literal("Chaos");

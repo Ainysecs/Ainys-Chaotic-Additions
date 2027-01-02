@@ -1,5 +1,7 @@
 package com.ainysecs.ainychaotic.config.server;
 
+import java.util.List;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 public class ChaosClockConfig {
@@ -18,6 +20,7 @@ public class ChaosClockConfig {
     // overclock
     public static final ModConfigSpec.IntValue RED_ZONE_PERCENT;
     public static final ModConfigSpec.IntValue MAX_OVERHEAT_USES;
+    public static final ModConfigSpec.DoubleValue OVERHEAT_DAMAGE;
     public static final ModConfigSpec.IntValue OVERCLOCK_DURATION_SECONDS;
     public static final ModConfigSpec.IntValue INSTABILITY_PER_EXPLOSION;
     public static final ModConfigSpec.DoubleValue EXPLOSION_RADIUS;
@@ -28,10 +31,12 @@ public class ChaosClockConfig {
     public static final ModConfigSpec.IntValue MAX_TARGET_RANGE;
     public static final ModConfigSpec.IntValue MAX_EFFECT_LEVEL;
     public static final ModConfigSpec.IntValue MAX_EFFECT_DURATION;
+    public static final ModConfigSpec.IntValue CAST_COOLDOWN_SECONDS;
     public static final ModConfigSpec.BooleanValue ALLOW_CROSS_DIMENSION;
     public static final ModConfigSpec.BooleanValue ENABLE_EFFECT_PARTICLES;
     public static final ModConfigSpec.BooleanValue ENABLE_CLOCK_SOUNDS;
     public static final ModConfigSpec.BooleanValue VANILLA_ONLY;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> EFFECT_BLACKLIST;
 
     // features
     public static final ModConfigSpec.BooleanValue ALLOW_EFFECT_REMOVAL;
@@ -40,6 +45,7 @@ public class ChaosClockConfig {
 
     // geral
     public static final ModConfigSpec.BooleanValue ALLOW_OPEN_FROM_INVENTORY;
+
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
         builder.comment("Battery capacity, passive recharge, maintenance items, and effect costs.")
@@ -89,6 +95,10 @@ public class ChaosClockConfig {
                 .comment("Consecutive uses in the Red Zone before a guaranteed explosion.")
                 .defineInRange("maxOverheatUses", 3, 1, 100);
 
+        OVERHEAT_DAMAGE = builder
+                .comment("True damage dealt per use in the Red Zone (0.0 disables burn damage).")
+                .defineInRange("overheatDamage", 5.0, 0.0, 100.0);
+
         OVERCLOCK_DURATION_SECONDS = builder
                 .comment("Duration in seconds of the Post-Explosion Overclock state (0 disables Overclock).")
                 .defineInRange("overclockDurationSeconds", 600, 0, 86400);
@@ -125,6 +135,10 @@ public class ChaosClockConfig {
                 .comment("Maximum effect duration in seconds allowed by the clock.")
                 .defineInRange("maxEffectDuration", 300, 1, 999999);
 
+        CAST_COOLDOWN_SECONDS = builder
+                .comment("Cooldown in seconds between Chaos Clock casts (0 disables cooldown).")
+                .defineInRange("castCooldownSeconds", 0, 0, 3600);
+
         ALLOW_CROSS_DIMENSION = builder
                 .comment("Allow targeting entities across different dimensions.")
                 .define("allowCrossDimension", false);
@@ -140,6 +154,11 @@ public class ChaosClockConfig {
         VANILLA_ONLY = builder
                 .comment("If true, only allow vanilla Minecraft effects (blocks modded effects).")
                 .define("vanillaOnly", false);
+
+        EFFECT_BLACKLIST = builder
+                .comment("List of effect IDs blocked from being used by the Chaos Clock (e.g., \"minecraft:instant_damage\").")
+                .defineListAllowEmpty("effectBlacklist", List.of(), () -> "",
+                        obj -> obj instanceof String s && ResourceLocation.tryParse(s) != null);
 
         builder.pop();
         builder.comment("Enable or disable specific Chaos Clock features.")
@@ -182,6 +201,7 @@ public class ChaosClockConfig {
     // overclock
     public static int getRedZonePercent() { return SPEC.isLoaded() ? RED_ZONE_PERCENT.get() : 25; }
     public static int getMaxOverheatUses() { return SPEC.isLoaded() ? MAX_OVERHEAT_USES.get() : 3; }
+    public static float getOverheatDamage() { return SPEC.isLoaded() ? OVERHEAT_DAMAGE.get().floatValue() : 5.0f; }
     public static int getOverclockDurationSeconds() { return SPEC.isLoaded() ? OVERCLOCK_DURATION_SECONDS.get() : 600; }
     public static int getInstabilityPerExplosion() { return SPEC.isLoaded() ? INSTABILITY_PER_EXPLOSION.get() : 35; }
     public static float getExplosionRadius() { return SPEC.isLoaded() ? EXPLOSION_RADIUS.get().floatValue() : 2.0f; }
@@ -192,10 +212,20 @@ public class ChaosClockConfig {
     public static int getMaxTargetRange() { return SPEC.isLoaded() ? MAX_TARGET_RANGE.get() : 64; }
     public static int getMaxEffectLevel() { return SPEC.isLoaded() ? MAX_EFFECT_LEVEL.get() : 10; }
     public static int getMaxEffectDuration() { return SPEC.isLoaded() ? MAX_EFFECT_DURATION.get() : 300; }
+    public static int getCastCooldownSeconds() { return SPEC.isLoaded() ? CAST_COOLDOWN_SECONDS.get() : 0; }
     public static boolean allowCrossDimension() { return SPEC.isLoaded() && ALLOW_CROSS_DIMENSION.get(); }
     public static boolean enableEffectParticles() { return !SPEC.isLoaded() || ENABLE_EFFECT_PARTICLES.get(); }
     public static boolean enableClockSounds() { return !SPEC.isLoaded() || ENABLE_CLOCK_SOUNDS.get(); }
     public static boolean isVanillaOnly() { return SPEC.isLoaded() && VANILLA_ONLY.get(); }
+    public static List<? extends String> getEffectBlacklist() { return SPEC.isLoaded() ? EFFECT_BLACKLIST.get() : List.of(); }
+    public static boolean isEffectBlacklisted(ResourceLocation effectId) {
+        if (effectId == null) return false;
+        String idStr = effectId.toString();
+        for (String entry : getEffectBlacklist()) {
+            if (idStr.equals(entry)) return true;
+        }
+        return false;
+    }
 
     // features
     public static boolean allowEffectRemoval() { return !SPEC.isLoaded() || ALLOW_EFFECT_REMOVAL.get(); }

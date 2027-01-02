@@ -51,6 +51,7 @@ public class EffectSelectScreen extends Screen {
         this.allEffects = BuiltInRegistries.MOB_EFFECT.holders()
                 .filter(h -> !ChaosClockConfig.isVanillaOnly()
                         || "minecraft".equals(h.key().location().getNamespace()))
+                .filter(h -> !ChaosClockConfig.isEffectBlacklisted(h.key().location()))
                 .sorted(Comparator.comparing(h -> h.value().getDisplayName().getString(), String.CASE_INSENSITIVE_ORDER))
                 .toList();
     }
