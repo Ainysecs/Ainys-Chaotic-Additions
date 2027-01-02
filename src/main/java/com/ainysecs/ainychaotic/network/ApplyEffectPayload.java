@@ -372,18 +372,23 @@ public record ApplyEffectPayload(
         sender.hurt(createChaosOverheatSource(level), 6.0f);
 
         float radius = ChaosClockConfig.getExplosionRadius();
+        boolean causesFire = ChaosClockConfig.doesExplosionCauseFire();
         Level.ExplosionInteraction interaction = ChaosClockConfig.doesExplosionBreakBlocks()
                 ? Level.ExplosionInteraction.TNT
                 : Level.ExplosionInteraction.NONE;
 
-        level.explode(null, sender.getX(), sender.getY() + 0.5, sender.getZ(), radius, true, interaction);
+        if (radius > 0.0f) {
+            level.explode(null, sender.getX(), sender.getY() + 0.5, sender.getZ(), radius, causesFire, interaction);
+        }
 
-        sender.igniteForSeconds(5.0f);
         BlockPos origin = sender.blockPosition();
-        for (int i = 0; i < 6; i++) {
-            BlockPos pos = origin.offset(random.nextInt(5) - 2, random.nextInt(3) - 1, random.nextInt(5) - 2);
-            if (level.isEmptyBlock(pos) && level.getBlockState(pos.below()).isSolidRender(level, pos.below())) {
-                level.setBlockAndUpdate(pos, Blocks.FIRE.defaultBlockState());
+        if (causesFire) {
+            sender.igniteForSeconds(5.0f);
+            for (int i = 0; i < 6; i++) {
+                BlockPos pos = origin.offset(random.nextInt(5) - 2, random.nextInt(3) - 1, random.nextInt(5) - 2);
+                if (level.isEmptyBlock(pos) && level.getBlockState(pos.below()).isSolidRender(level, pos.below())) {
+                    level.setBlockAndUpdate(pos, Blocks.FIRE.defaultBlockState());
+                }
             }
         }
 
@@ -417,10 +422,12 @@ public record ApplyEffectPayload(
         }
 
         // 4. Overclock
-        int currentChaos = oldBattery.getEffectiveInstability(now);
-        int nextChaos = Math.min(95, currentChaos + ChaosClockConfig.getInstabilityPerExplosion());
         int overclockSec = ChaosClockConfig.getOverclockDurationSeconds();
-        long overclockEnd = now + (overclockSec * 20L);
+        int currentChaos = oldBattery.getEffectiveInstability(now);
+        int nextChaos = overclockSec > 0
+                ? Math.min(100, currentChaos + ChaosClockConfig.getInstabilityPerExplosion())
+                : 0;
+        long overclockEnd = overclockSec > 0 ? now + (overclockSec * 20L) : 0L;
 
         ChaosClockItem.setBattery(clockStack, new ClockBattery(0, now, overclockEnd, 0, nextChaos));
 

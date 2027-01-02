@@ -26,13 +26,16 @@ public class ModEvents {
         int currentHeat = battery.getEffectiveOverheat(now);
         boolean overclocked = battery.isOverclocked(now);
         int currentChaos = battery.getEffectiveInstability(now);
-
         if (right.is(Items.ECHO_SHARD)) {
-            if (currentCharge >= max && currentHeat == 0) {
+        	int rechargePct = ChaosClockConfig.getEchoShardRechargePercent();
+            int rechargeAmount = rechargePct > 0
+                    ? Math.max(1, (int) Math.round(max * (rechargePct / 100.0)))
+                    : 0;
+            int restoredCharge = Math.min(max, currentCharge + rechargeAmount);
+            if (restoredCharge <= currentCharge && currentHeat == 0) {
                 return;
             }
-            int rechargeAmount = Math.round(max * (ChaosClockConfig.getAmethystRechargePercent() / 100.0f));
-            int restoredCharge = Math.min(max, currentCharge + rechargeAmount);
+
             long keepOverclockEnd = overclocked ? battery.overclockEndGameTime() : 0L;
             ItemStack output = left.copy();
             ChaosClockItem.setBattery(output, new ClockBattery(restoredCharge, now, keepOverclockEnd, 0, currentChaos));
@@ -47,11 +50,24 @@ public class ModEvents {
             if (!overclocked && currentChaos <= 0) {
                 return;
             }
-            long cooldownReductionTicks = ChaosClockConfig.getEchoShardCooldownSeconds() * 20L;
+
+            int cooldownSec = ChaosClockConfig.getAmethystCooldownSeconds();
+            int instabilityReduction = ChaosClockConfig.getAmethystInstabilityReduction();
+            if (cooldownSec <= 0 && instabilityReduction <= 0) {
+                return;
+            }
+
+            long cooldownReductionTicks = cooldownSec * 20L;
             long nextOverclockEnd = Math.max(now, battery.overclockEndGameTime() - cooldownReductionTicks);
-            int nextChaos = (nextOverclockEnd <= now) ? 0 : Math.max(0, currentChaos - 25);
+            int nextChaos = (nextOverclockEnd <= now)
+                    ? 0
+                    : Math.max(0, currentChaos - instabilityReduction);
             if (nextChaos == 0) {
                 nextOverclockEnd = 0L;
+            }
+
+            if (nextOverclockEnd == battery.overclockEndGameTime() && nextChaos == currentChaos) {
+                return;
             }
 
             ItemStack output = left.copy();

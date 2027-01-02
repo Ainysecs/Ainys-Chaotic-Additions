@@ -1,5 +1,6 @@
 package com.ainysecs.ainychaotic.compat;
 
+import java.util.ArrayList;
 import java.util.List;
 import com.ainysecs.ainychaotic.AinyChaotic;
 import com.ainysecs.ainychaotic.config.server.ChaosClockConfig;
@@ -48,36 +49,50 @@ public class AinyChaoticJeiPlugin implements IModPlugin {
         );
 
         IVanillaRecipeFactory factory = registration.getVanillaRecipeFactory();
+        List<IJeiAnvilRecipe> anvilRecipes = new ArrayList<>();
+
         int max = ChaosClockConfig.getMaxBattery();
-        int echoRecharge = Math.min(max, Math.round(max * (ChaosClockConfig.getAmethystRechargePercent() / 100.0f)));
-        ItemStack lowBatteryClock = fullClock.copy();
-        ChaosClockItem.setBattery(lowBatteryClock, ClockBattery.preview(0, 0, 1, 0));
-        ItemStack rechargedClock = fullClock.copy();
-        ChaosClockItem.setBattery(rechargedClock, ClockBattery.preview(echoRecharge, 0, 0, 0));
-        IJeiAnvilRecipe echoRepair = factory.createAnvilRecipe(
-                lowBatteryClock,
-                List.of(new ItemStack(Items.ECHO_SHARD)),
-                List.of(rechargedClock),
-                ResourceLocation.fromNamespaceAndPath(AinyChaotic.MODID, "anvil_echo_repair")
-        );
+        int rechargePct = ChaosClockConfig.getEchoShardRechargePercent();
+        if (rechargePct > 0 || ChaosClockConfig.getRedZonePercent() > 0) {
+            int echoRecharge = rechargePct > 0
+                    ? Math.min(max, Math.max(1, (int) Math.round(max * (rechargePct / 100.0))))
+                    : 0;
+            ItemStack lowBatteryClock = fullClock.copy();
+            ChaosClockItem.setBattery(lowBatteryClock, ClockBattery.preview(0, 0, 1, 0));
+            ItemStack rechargedClock = fullClock.copy();
+            ChaosClockItem.setBattery(rechargedClock, ClockBattery.preview(echoRecharge, 0, 0, 0));
+            anvilRecipes.add(factory.createAnvilRecipe(
+                    lowBatteryClock,
+                    List.of(new ItemStack(Items.ECHO_SHARD)),
+                    List.of(rechargedClock),
+                    ResourceLocation.fromNamespaceAndPath(AinyChaotic.MODID, "anvil_echo_repair")
+            ));
+        }
+
         int overclockSec = ChaosClockConfig.getOverclockDurationSeconds();
         int chaos = ChaosClockConfig.getInstabilityPerExplosion();
-        int nextSec = Math.max(0, overclockSec - ChaosClockConfig.getEchoShardCooldownSeconds());
-        int nextChaos = nextSec == 0 ? 0 : Math.max(0, chaos - 25);
-        if (nextChaos == 0) {
-            nextSec = 0;
+        int cooldownSec = ChaosClockConfig.getAmethystCooldownSeconds();
+        int instabilityReduction = ChaosClockConfig.getAmethystInstabilityReduction();
+        if (overclockSec > 0 && chaos > 0 && (cooldownSec > 0 || instabilityReduction > 0)) {
+            int nextSec = Math.max(0, overclockSec - cooldownSec);
+            int nextChaos = nextSec == 0 ? 0 : Math.max(0, chaos - instabilityReduction);
+            if (nextChaos == 0) {
+                nextSec = 0;
+            }
+            ItemStack overclockedClock = fullClock.copy();
+            ChaosClockItem.setBattery(overclockedClock, ClockBattery.preview(max / 4, overclockSec, 0, chaos));
+            ItemStack reducedClock = fullClock.copy();
+            ChaosClockItem.setBattery(reducedClock, ClockBattery.preview(max / 4, nextSec, 0, nextChaos));
+            anvilRecipes.add(factory.createAnvilRecipe(
+                    overclockedClock,
+                    List.of(new ItemStack(Items.AMETHYST_SHARD)),
+                    List.of(reducedClock),
+                    ResourceLocation.fromNamespaceAndPath(AinyChaotic.MODID, "anvil_amethyst_repair")
+            ));
         }
-        ItemStack overclockedClock = fullClock.copy();
-        ChaosClockItem.setBattery(overclockedClock, ClockBattery.preview(max / 4, overclockSec, 0, chaos));
-        ItemStack reducedClock = fullClock.copy();
-        ChaosClockItem.setBattery(reducedClock, ClockBattery.preview(max / 4, nextSec, 0, nextChaos));
-        IJeiAnvilRecipe amethystRepair = factory.createAnvilRecipe(
-                overclockedClock,
-                List.of(new ItemStack(Items.AMETHYST_SHARD)),
-                List.of(reducedClock),
-                ResourceLocation.fromNamespaceAndPath(AinyChaotic.MODID, "anvil_amethyst_repair")
-        );
 
-        registration.addRecipes(RecipeTypes.ANVIL, List.of(echoRepair, amethystRepair));
+        if (!anvilRecipes.isEmpty()) {
+            registration.addRecipes(RecipeTypes.ANVIL, anvilRecipes);
+        }
     }
 }

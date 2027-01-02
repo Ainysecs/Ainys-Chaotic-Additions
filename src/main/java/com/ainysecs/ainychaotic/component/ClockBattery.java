@@ -58,15 +58,16 @@ public record ClockBattery(
     }
 
     public float getRechargeMultiplier(long currentGameTime) {
+        if (ChaosClockConfig.getPassiveRechargePerSecond() <= 0) return 0.0f;
         if (isOverclocked(currentGameTime)) return 0.15f;
         int charge = getEffectiveCharge(currentGameTime);
         int max = ChaosClockConfig.getMaxBattery();
         if (ChaosClockItem.isInRedZone(charge)) return 0.25f;
-        if (charge < max / 2) return 0.60f;
+        if (charge < max * 0.5) return 0.60f;
         return 1.00f;
     }
 
-     // Calcula a carga real no instante currentGameTime
+    // Calculo real no currentGameTime
     public int getEffectiveCharge(long currentGameTime) {
         int max = ChaosClockConfig.getMaxBattery();
         double charge = Math.clamp(baseCharge, 0, max);
@@ -76,10 +77,14 @@ public record ClockBattery(
         }
 
         double baseRate = ChaosClockConfig.getPassiveRechargePerSecond();
+        if (baseRate <= 0.0) {
+            return (int) Math.floor(charge);
+        }
+
         double remainingSec = (currentGameTime - lastUpdateGameTime) / 20.0;
 
-        // Tempo passado ainda em Overclock
-        if (overclockEndGameTime > lastUpdateGameTime) {
+        // Tempo passado em overclock
+        if (instability > 0 && overclockEndGameTime > lastUpdateGameTime) {
             double overclockSec = Math.min(remainingSec, (overclockEndGameTime - lastUpdateGameTime) / 20.0);
             charge = Math.min(max, charge + overclockSec * (baseRate * 0.15));
             remainingSec -= overclockSec;
@@ -88,6 +93,7 @@ public record ClockBattery(
         if (remainingSec <= 0.0 || charge >= max) {
             return (int) Math.floor(charge);
         }
+
         double redCeiling = ChaosClockItem.getRedZoneCharge();
         double midCeiling = max * 0.5;
         double[] state = { charge, remainingSec };

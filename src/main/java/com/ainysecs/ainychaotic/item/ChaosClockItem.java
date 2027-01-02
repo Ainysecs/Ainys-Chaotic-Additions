@@ -58,10 +58,13 @@ public class ChaosClockItem extends Item {
     }
 
     public static int getRedZoneCharge() {
-        return Math.round(ChaosClockConfig.getMaxBattery() * (ChaosClockConfig.getRedZonePercent() / 100.0f));
+        int pct = ChaosClockConfig.getRedZonePercent();
+        if (pct <= 0) return 0;
+        return (int) Math.round(ChaosClockConfig.getMaxBattery() * (pct / 100.0));
     }
 
     public static boolean isInRedZone(int charge) {
+        if (ChaosClockConfig.getRedZonePercent() <= 0) return false;
         return charge <= getRedZoneCharge();
     }
 
@@ -72,26 +75,40 @@ public class ChaosClockItem extends Item {
     }
 
     public static int calculateCost(MobEffect effect, int level, int durationSeconds, int instability) {
-        int safeLevel = Math.max(1, level);
-        int safeSeconds = Math.max(1, durationSeconds);
-        int rawCost;
+        long safeLevel = Math.max(1, level);
+        long safeSeconds = Math.max(1, durationSeconds);
+        double rawCost;
+
         if (effect.isInstantenous()) {
-            rawCost = ChaosClockConfig.getInstantBaseCost() + (safeLevel * ChaosClockConfig.getCostPerLevel());
+            rawCost = ChaosClockConfig.getInstantBaseCost() + (safeLevel * (double) ChaosClockConfig.getCostPerLevel());
         } else {
-            int durationCost = safeSeconds * ChaosClockConfig.getCostPerSecond();
-            int levelCost = safeLevel * ChaosClockConfig.getCostPerLevel();
-            rawCost = Math.round((durationCost + levelCost) * (1.0f + (safeLevel - 1) * 0.25f));
+            double durationCost = safeSeconds * (double) ChaosClockConfig.getCostPerSecond();
+            double levelCost = safeLevel * (double) ChaosClockConfig.getCostPerLevel();
+            rawCost = (durationCost + levelCost) * (1.0 + (safeLevel - 1) * 0.25);
         }
+
+        if (rawCost <= 0.0) {
+            return 0;
+        }
+
         if (instability > 0) {
-            float discount = (Math.clamp(instability, 0, 100) / 100.0f) * 0.35f;
-            rawCost = Math.max(10, Math.round(rawCost * (1.0f - discount)));
+            double discount = (Math.clamp(instability, 0, 100) / 100.0) * 0.35;
+            double minFloor = Math.min(10.0, rawCost);
+            rawCost = Math.max(minFloor, rawCost * (1.0 - discount));
         }
-        return rawCost;
+
+        long rounded = Math.round(rawCost);
+        return (int) Math.min(Integer.MAX_VALUE, Math.max(0L, rounded));
     }
 
     public static String formatTime(int totalSeconds) {
-        int minutes = totalSeconds / 60;
-        int seconds = totalSeconds % 60;
+        int safe = Math.max(0, totalSeconds);
+        int hours = safe / 3600;
+        int minutes = (safe % 3600) / 60;
+        int seconds = safe % 60;
+        if (hours > 0) {
+            return String.format("%02d:%02d:%02d", hours, minutes, seconds);
+        }
         return String.format("%02d:%02d", minutes, seconds);
     }
 
@@ -176,8 +193,8 @@ public class ChaosClockItem extends Item {
     public int getBarWidth(ItemStack stack) {
         long now = clientGameTimeSupplier.getAsLong();
         ClockBattery battery = getBattery(stack);
-        float ratio = (float) battery.getEffectiveCharge(now) / Math.max(1, ChaosClockConfig.getMaxBattery());
-        return Math.round(Mth.clamp(ratio, 0.0f, 1.0f) * 13.0f);
+        double ratio = (double) battery.getEffectiveCharge(now) / Math.max(1, ChaosClockConfig.getMaxBattery());
+        return (int) Math.round(Mth.clamp(ratio, 0.0, 1.0) * 13.0);
     }
 
     @Override
@@ -187,8 +204,8 @@ public class ChaosClockItem extends Item {
         int charge = battery.getEffectiveCharge(now);
         if (battery.isOverclocked(now)) return 0xD946EF;
         if (isInRedZone(charge) || battery.getEffectiveOverheat(now) > 0) return 0xFF3322;
-        float ratio = (float) charge / Math.max(1, ChaosClockConfig.getMaxBattery());
-        return ratio > 0.5f ? 0x39FF14 : 0xFFD000;
+        double ratio = (double) charge / Math.max(1, ChaosClockConfig.getMaxBattery());
+        return ratio > 0.5 ? 0x39FF14 : 0xFFD000;
     }
 
     @Override
@@ -206,7 +223,7 @@ public class ChaosClockItem extends Item {
         int max = ChaosClockConfig.getMaxBattery();
         int charge = battery.getEffectiveCharge(now);
         int heat = battery.getEffectiveOverheat(now);
-        int pct = Math.round((charge * 100.0f) / Math.max(1, max));
+        int pct = (int) Math.round((charge * 100.0) / Math.max(1, max));
         ChatFormatting batColor = isInRedZone(charge) ? ChatFormatting.RED
                 : (pct <= 50 ? ChatFormatting.GOLD : ChatFormatting.GREEN);
         tooltip.add(Component.translatable("tooltip.ainychaotic.battery", pct, charge, max).withStyle(batColor));

@@ -63,6 +63,7 @@ public class ChaosClockScreen extends Screen {
     private UiStyle.StyledButton helpButton;
     private int leftPos;
     private int topPos;
+
     public static void clearSavedState() {
         savedEffect = null;
         savedIsPlayerTarget = true;
@@ -211,7 +212,7 @@ public class ChaosClockScreen extends Screen {
         this.addRenderableWidget(this.decDurationBtn);
         this.durationBox = new UiStyle.StyledEditBox(this.font, leftPos + 92, topPos + 120, 46, 16, Component.translatable("gui.ainychaotic.duration"), theme);
         this.durationBox.setFilter(s -> s.matches("\\d*"));
-        this.durationBox.setMaxLength(4);
+        this.durationBox.setMaxLength(6);
         this.durationBox.setValue(this.durationText);
         this.durationBox.setResponder(val -> {
             this.durationText = val;
@@ -441,7 +442,7 @@ public class ChaosClockScreen extends Screen {
         }
 
         int max = Math.max(1, ChaosClockConfig.getMaxBattery());
-        int pct = Math.round((charge * 100.0f) / max);
+        int pct = (int) Math.round((charge * 100.0) / max);
         if (isCreative) {
             graphics.drawCenteredString(this.font, "∞", leftPos + 206, topPos + 164, 0x00E5FF);
         } else {
@@ -487,8 +488,10 @@ public class ChaosClockScreen extends Screen {
                 int ratePct = Math.round(battery.getRechargeMultiplier(t) * 100.0f);
                 tips.add(Component.translatable("gui.ainychaotic.tip_recharge_rate", ratePct)
                         .withStyle(ratePct < 50 ? ChatFormatting.RED : ChatFormatting.YELLOW));
-                tips.add(Component.translatable("gui.ainychaotic.tip_red_zone", ChaosClockConfig.getRedZonePercent(), ChaosClockItem.getRedZoneCharge())
-                        .withStyle(ChatFormatting.RED));
+                if (ChaosClockConfig.getRedZonePercent() > 0) {
+                    tips.add(Component.translatable("gui.ainychaotic.tip_red_zone", ChaosClockConfig.getRedZonePercent(), ChaosClockItem.getRedZoneCharge())
+                            .withStyle(ChatFormatting.RED));
+                }
                 if (selectedEffect != null) {
                     int cost = getCurrentCost(chaos);
                     tips.add(Component.translatable(
@@ -535,21 +538,25 @@ public class ChaosClockScreen extends Screen {
             return;
         }
 
-        int redZoneH = Math.round(barH * (ChaosClockConfig.getRedZonePercent() / 100.0f));
+        int redZonePercent = ChaosClockConfig.getRedZonePercent();
+        int redZoneH = Math.round(barH * (redZonePercent / 100.0f));
         int redLineY = barY + (barH - redZoneH);
-        graphics.fill(barX, redLineY, barX + barW, barY + barH, 0x26FF1111);
+        if (redZonePercent > 0) {
+            graphics.fill(barX, redLineY, barX + barW, barY + barH, 0x26FF1111);
+        }
+
         int max = Math.max(1, ChaosClockConfig.getMaxBattery());
         int charge = battery.getEffectiveCharge(t);
         int chaos = battery.getEffectiveInstability(t);
-        float chargeRatio = Math.clamp((float) charge / max, 0.0f, 1.0f);
-        int filledSegments = Math.round(chargeRatio * segments);
+        double chargeRatio = Math.clamp((double) charge / max, 0.0, 1.0);
+        int filledSegments = (int) Math.round(chargeRatio * segments);
         int baseColor;
         if (ChaosClockItem.isInRedZone(charge)) {
             baseColor = pulse ? 0xFFFF3333 : 0xFFCC1111;
         } else if (battery.isOverclocked(t)) {
             baseColor = 0xFFD946EF;
         } else {
-            baseColor = chargeRatio > 0.5f ? 0xFF39FF14 : 0xFFFFD000;
+            baseColor = chargeRatio > 0.5 ? 0xFF39FF14 : 0xFFFFD000;
         }
 
         if (filledSegments > 0) {
@@ -560,8 +567,8 @@ public class ChaosClockScreen extends Screen {
         int costSegments = 0;
         if (selectedEffect != null && filledSegments > 0) {
             int cost = getCurrentCost(chaos);
-            float costRatio = Math.clamp((float) cost / max, 0.0f, chargeRatio);
-            costSegments = Math.max(0, Math.round(costRatio * segments));
+            double costRatio = Math.clamp((double) cost / max, 0.0, chargeRatio);
+            costSegments = Math.max(0, (int) Math.round(costRatio * segments));
         }
 
         for (int i = 0; i < segments; i++) {
@@ -583,7 +590,9 @@ public class ChaosClockScreen extends Screen {
             }
         }
 
-        UiStyle.drawFadeDivider(graphics, barX - 2, redLineY, barW + 4, 0xFFFF2222);
+        if (redZonePercent > 0) {
+            UiStyle.drawFadeDivider(graphics, barX - 2, redLineY, barW + 4, 0xFFFF2222);
+        }
     }
 
     private int getCurrentCost(int chaos) {
@@ -663,6 +672,7 @@ public class ChaosClockScreen extends Screen {
         private UiStyle.Theme theme;
         private final Runnable onPressAction;
         private final BiConsumer<GuiGraphics, SlotButton> iconRenderer;
+
         public SlotButton(int x, int y, int w, int h, UiStyle.Theme theme, Runnable onPressAction, BiConsumer<GuiGraphics, SlotButton> iconRenderer) {
             super(x, y, w, h, Component.empty());
             this.theme = theme;
